@@ -2,12 +2,13 @@ import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join, posix, resolve } from 'node:path'
 import process from 'node:process'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { parse as parseYaml } from 'yaml'
 import { minifyShellScript } from '../../build/utils/minify-shell-script.ts'
 
 /**
@@ -471,4 +472,61 @@ test('重名技能使真实 Vite 构建在清理旧产物前失败', (t) => {
   assert.ok(result.stderr.includes(join(root, 'src/frontend/same-name')))
   assert.deepEqual(readdirSync(output), ['previous.txt'])
   assert.equal(readFileSync(join(output, 'previous.txt'), 'utf8'), '上一轮产物\n')
+})
+
+test('coding 集合三项领域技能符合 agentskills.io 开放规范且规则链接完整', () => {
+  const packageRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)))
+  assert.equal(existsSync(join(packageRoot, 'src/frontend')), false)
+  assert.equal(existsSync(join(packageRoot, 'src/coding/business-node-delivery')), false)
+  assert.equal(existsSync(join(packageRoot, 'src/coding/document-changed-symbols')), false)
+
+  const allowedFrontmatterKeys = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools'])
+  const expectedRuleCounts = {
+    'ts-conventions': 7,
+    'nuxt-conventions': 2,
+    'nuxt-ui-styling': 5,
+  }
+
+  function collectMarkdownFiles(dir, prefix = '') {
+    const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, 'en'))
+    return entries.flatMap((entry) => {
+      const relative = prefix ? posix.join(prefix, entry.name) : entry.name
+      if (entry.isDirectory())
+        return collectMarkdownFiles(join(dir, entry.name), relative)
+      return entry.name.endsWith('.md') ? [relative] : []
+    })
+  }
+
+  let totalRules = 0
+  for (const [skillName, expectedCount] of Object.entries(expectedRuleCounts)) {
+    const skillDir = join(packageRoot, 'src/coding', skillName)
+    const entryBody = readFileSync(join(skillDir, 'SKILL.md'), 'utf8')
+    const frontmatterText = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(entryBody)?.[1]
+    assert.ok(frontmatterText, `${skillName}/SKILL.md 缺少 YAML frontmatter`)
+
+    const metadata = parseYaml(frontmatterText)
+    assert.equal(metadata.name, skillName)
+    assert.match(metadata.name, /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/u)
+    assert.equal(typeof metadata.description, 'string')
+    assert.ok(metadata.description.trim().length > 0 && metadata.description.length <= 1024)
+    for (const key of Object.keys(metadata))
+      assert.ok(allowedFrontmatterKeys.has(key), `${skillName} 包含非标准顶层字段：${key}`)
+
+    const linkedTargets = [...entryBody.matchAll(/\]\(((?:references|assets|scripts)\/[^\s)]+)\)/gu)]
+      .map(([, target]) => posix.normalize(target))
+      .sort()
+    const actualRuleFiles = collectMarkdownFiles(join(skillDir, 'references'), 'references').sort()
+    assert.equal(actualRuleFiles.length, expectedCount, `${skillName} 规则文件数不符`)
+    assert.deepEqual(linkedTargets, actualRuleFiles, `${skillName} 入口路由表与 references/ 文件集合不一致`)
+
+    for (const target of linkedTargets) {
+      const fullPath = join(skillDir, target)
+      assert.equal(statSync(fullPath).isFile(), true, `缺少引用文件：${fullPath}`)
+      const content = readFileSync(fullPath, 'utf8')
+      assert.doesNotMatch(content, /apps\/playground|本仓库|代码单元|Code Unit/u, `${fullPath} 含禁止残留词`)
+    }
+    assert.doesNotMatch(entryBody, /apps\/playground|本仓库|代码单元|Code Unit/u, `${skillName}/SKILL.md 含禁止残留词`)
+    totalRules += actualRuleFiles.length
+  }
+  assert.equal(totalRules, 14)
 })

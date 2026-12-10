@@ -44,8 +44,8 @@ function fixture(name, scope = 'project') {
   /**
    * 实际来源复制到本例，允许附件反例而不污染维护源。
    */
-  for (const skill of ['task-increment', 'implementation-preparation', 'business-node-delivery']) {
-    fs.cpSync(path.join(packageRoot, 'src', skill === 'business-node-delivery' ? 'coding' : 'workflow', skill), path.join(sandbox.root, 'sources', skill), { recursive: true })
+  for (const skill of ['task-increment', 'implementation-preparation', 'ts-conventions']) {
+    fs.cpSync(path.join(packageRoot, 'src', skill === 'ts-conventions' ? 'coding' : 'workflow', skill), path.join(sandbox.root, 'sources', skill), { recursive: true })
   }
   /**
    * 作用域分别对应所选固定版官方 Codex 根，真实调用必须证明这些预期。
@@ -61,7 +61,7 @@ function fixture(name, scope = 'project') {
     skillsRoot,
     incrementRoot: path.join(sandbox.root, 'sources/task-increment'),
     preparationRoot: path.join(sandbox.root, 'sources/implementation-preparation'),
-    codingRoot: path.join(sandbox.root, 'sources/business-node-delivery'),
+    codingRoot: path.join(sandbox.root, 'sources/ts-conventions'),
     stageRoot: path.join(sandbox.root, 'extension-input/modes'),
     specify: tools.specify,
     skillsCli: tools.skills,
@@ -212,7 +212,7 @@ for (const scope of ['project', 'global']) {
       const result = runEntryCandidate(item.options)
       assert.equal(fs.existsSync(path.join(item.options.skillsRoot, 'task-increment')), false)
       assert.ok(fs.existsSync(path.join(item.options.skillsRoot, 'implementation-preparation/SKILL.md')))
-      assert.ok(fs.existsSync(path.join(item.options.skillsRoot, 'business-node-delivery/SKILL.md')))
+      assert.ok(fs.existsSync(path.join(item.options.skillsRoot, 'ts-conventions/SKILL.md')))
       assert.deepEqual(readSource(result.incrementRoot, 'task-increment').files, source.files)
       assert.deepEqual(readSource(path.join(item.project, '.specify/extensions/modes/skills/task-increment'), 'task-increment').files, source.files)
       /**

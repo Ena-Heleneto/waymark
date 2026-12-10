@@ -31,7 +31,7 @@ const modes = ['task-tutor', 'task-pair', 'task-review', 'task-explore', 'task-g
 /**
  * 最小发布夹具使用真实技能正文与附件，覆盖 workflow 和 frontend。
  */
-const sources = [...modes.map(name => ['workflow', name]), ['workflow', 'artifact-business-flow'], ['frontend', 'vue-reactivity']]
+const sources = [...modes.map(name => ['workflow', name]), ['workflow', 'artifact-business-flow'], ['coding', 'nuxt-conventions']]
 /**
  * 官方安装只执行于此独立项目，后续用例复制实际安装结果并注入故障。
  */
@@ -282,13 +282,13 @@ test('单选 Explore 保留安装成功并列出其余四项缺少的显式选�
   assert.deepEqual(result.report.verifiedSkills, ['task-explore'])
 }))
 
-test('本次只选 frontend 时跳过挂载，不扫描历史 workflow', () => scenario((sandbox) => {
+test('本次只选 coding 技能时跳过挂载，不扫描历史 workflow', () => scenario((sandbox) => {
   /**
-   * 前端技能没有映射，不因历史目录里的模式而触发挂载。
+   * 编码技能没有映射，不因历史目录里的模式而触发挂载。
    */
-  const result = verify(sandbox, ['vue-reactivity'])
+  const result = verify(sandbox, ['nuxt-conventions'])
   assert.equal(result.status, 0)
-  assert.deepEqual(result.report.verifiedSkills, ['vue-reactivity'])
+  assert.deepEqual(result.report.verifiedSkills, ['nuxt-conventions'])
   assert.equal(result.report.stages.hooks.status, 'skipped')
   assert.equal(result.report.stages.commands.status, 'skipped')
 }))
@@ -352,13 +352,13 @@ for (const [title, corrupt] of corruptions) {
     /**
      * 同时请求有效项与故障项，完整项事实仍应保留。
      */
-    const names = title.includes('hook') || title.includes('替换') ? ['vue-reactivity', 'artifact-business-flow'] : ['vue-reactivity', 'task-explore']
+    const names = title.includes('hook') || title.includes('替换') ? ['nuxt-conventions', 'artifact-business-flow'] : ['nuxt-conventions', 'task-explore']
     /**
      * 核验结果只允许完整技能进入集合。
      */
     const result = verify(sandbox, names, ['--no-mount'])
     assert.notEqual(result.status, 0)
-    assert.deepEqual(result.report.verifiedSkills, ['vue-reactivity'])
+    assert.deepEqual(result.report.verifiedSkills, ['nuxt-conventions'])
     assert.equal(result.report.overall, 'partial')
     assert.equal(result.report.stages.installation.status, 'failed')
     assert.equal(result.report.stages.commands.status, 'not-run')
@@ -549,7 +549,7 @@ test('混合选择中的枚举异常记录失败项，继续核验后续项并�
     /**
      * 请求顺序必须完整体现在最终报告中。
      */
-    const names = ['vue-reactivity', 'task-explore', 'task-guide']
+    const names = ['nuxt-conventions', 'task-explore', 'task-guide']
     /**
      * 手动执行内部核验模块，入口本身的 Node 调度另有专门测试。
      */
@@ -567,8 +567,8 @@ test('混合选择中的枚举异常记录失败项，继续核验后续项并�
      * 所有请求项均有明确结果，不以 not-run 掩盖枚举失败。
      */
     const report = JSON.parse(result.stdout)
-    assert.deepEqual(report.skills.map(item => [item.name, item.status]), [['vue-reactivity', 'verified'], ['task-explore', 'failed'], ['task-guide', 'verified']])
-    assert.deepEqual(report.verifiedSkills, ['vue-reactivity', 'task-guide'])
+    assert.deepEqual(report.skills.map(item => [item.name, item.status]), [['nuxt-conventions', 'verified'], ['task-explore', 'failed'], ['task-guide', 'verified']])
+    assert.deepEqual(report.verifiedSkills, ['nuxt-conventions', 'task-guide'])
     assert.equal(report.overall, 'partial')
     assert.equal(report.stages.installation.status, 'failed')
     assert.equal(report.stages.commands.status, 'not-run')
