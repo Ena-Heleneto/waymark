@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="以 Web 模式启动 DSH，保留 TUI"
+#MISE alias="dsh"
+#MISE depends=["dsh:check"]
+
+pnpm exec dsh web --patch .dsh/patches/web-only.yml --port 40001

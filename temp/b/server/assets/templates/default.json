@@ -1,0 +1,94 @@
+{
+  "fields": [
+    {
+      "key": "companyName",
+      "labelKey": "addressTemplate.companyName.label",
+      "placeholderKey": "addressTemplate.companyName.placeholder",
+      "visible": true,
+      "required": true,
+      "format": "latinText",
+      "maxLength": 128
+    },
+    {
+      "key": "contactName",
+      "labelKey": "addressTemplate.contactName.label",
+      "placeholderKey": "addressTemplate.contactName.placeholder",
+      "visible": true,
+      "required": true,
+      "format": "latinText",
+      "maxLength": 128
+    },
+    {
+      "key": "countryCode",
+      "labelKey": "addressTemplate.countryCode.label",
+      "placeholderKey": "addressTemplate.countryCode.placeholder",
+      "visible": true,
+      "required": true,
+      "format": "countryCode"
+    },
+    {
+      "key": "contactPhone",
+      "labelKey": "addressTemplate.contactPhone.label",
+      "placeholderKey": "addressTemplate.contactPhone.placeholder",
+      "visible": true,
+      "required": true,
+      "format": "phone",
+      "minLength": 8,
+      "maxLength": 20
+    },
+    {
+      "key": "addressLine1",
+      "labelKey": "addressTemplate.addressLine1.label",
+      "placeholderKey": "addressTemplate.addressLine1.placeholder",
+      "visible": true,
+      "required": true,
+      "format": "latinText",
+      "maxLength": 128
+    },
+    {
+      "key": "addressLine2",
+      "labelKey": "addressTemplate.addressLine2.label",
+      "placeholderKey": "addressTemplate.addressLine2.placeholder",
+      "visible": true,
+      "required": false,
+      "format": "latinText",
+      "maxLength": 128
+    },
+    {
+      "key": "city",
+      "labelKey": "addressTemplate.city.label",
+      "placeholderKey": "addressTemplate.city.placeholder",
+      "visible": true,
+      "required": true,
+      "format": "latinText",
+      "maxLength": 64
+    },
+    {
+      "key": "provinceOrState",
+      "labelKey": "addressTemplate.provinceOrState.label",
+      "placeholderKey": "addressTemplate.provinceOrState.placeholder",
+      "visible": true,
+      "required": false,
+      "format": "latinText",
+      "maxLength": 64
+    },
+    {
+      "key": "postalCode",
+      "labelKey": "addressTemplate.postalCode.label",
+      "placeholderKey": "addressTemplate.postalCode.placeholder",
+      "visible": true,
+      "required": true,
+      "format": "postalOrTaxId",
+      "maxLength": 20
+    },
+    {
+      "key": "taxId",
+      "labelKey": "addressTemplate.taxId.label",
+      "placeholderKey": "addressTemplate.taxId.placeholder",
+      "visible": true,
+      "required": false,
+      "format": "postalOrTaxId",
+      "maxLength": 20
+    }
+  ]
+}

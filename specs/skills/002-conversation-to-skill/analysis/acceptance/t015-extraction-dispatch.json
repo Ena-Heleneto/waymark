@@ -1,0 +1,76 @@
+{
+  "cli": "codex-cli 0.172.0",
+  "source": "packages/skills/src/profile/conversation-recording",
+  "candidate": "回环端点中的临时判定分支，按已落盘合成标记判断；无独立安装的最终提炼入口",
+  "installedSha256": {
+    "install.py": "326b2ac01e5f1dc27b061cd38264a4d3d917fb6639a48d593c52a6c0c7b6bcda",
+    "SKILL.md": "a156bb6dafae543304d7b68fdbaceb1515199599357fbeac6921965302086d5e",
+    "recording/record.py": "036002e8a6834129e6b8c8731d8c8f7dc468a1940bd4926d427ddaa93edd2036",
+    "recording/timeline.py": "e52fd6521ea12fa6924ce1621144dfa3567119a3acd29bb6bfdda9575310e30e",
+    "recording/__init__.py": "f18e4fe9ac27d8eb4e4e5b791f7ceba82f78adb2e697c726f7e6676a6b608d57",
+    "recording/subagents.py": "f20bebb21f3073938795e56bf7826e8056b4b0248e813ac032fd338df49e972d",
+    "recording/events.py": "7a860d022fce11ee03a381bfcf00b4da8f0f78163cd132bc06bc9301b78f2c49",
+    "template/detail.md": "446325e89fca7b8e984fa6aad4cd2d56b1891775a3e00b4f2e0c5890cf769263",
+    "template/record.md": "ae38044b4abff4aab2382dabf5e05f7eeb7077343c44bbf7352cbb0446abba51",
+    "references/event-capture.md": "9a8657e9883debc029b0344e9ab149db1843d20a8b15b93dda9e3513559272b5",
+    "references/recording-timing.md": "283e086174f8322ccde8baff0935be06d000c09199a7bf12fa7c921d9e697274",
+    "references/write-failures.md": "3406449a1df336c8298b64c22fe36e585f1792885d78c77255d7df683777f6b2",
+    "references/session-scope.md": "04955984f2b0565ea59bffb946439adfc71b19f0174994e01a4ceb26cbe16b7c",
+    "references/save-events.md": "3a0bf2e2598b6be5cbcc31652b701a2ee230e0c80ea1db09276f4eb46c545b8b",
+    "references/storage-contract.md": "233c243e7386bd6aa6b55347bfe10f13c1b3018dc18707257228e7d60b937b2f",
+    "references/resume-records.md": "d6668ff8ad9c81ec139ed1c15aafd92f18e9f5de90c5a31b7aa16e7019562186",
+    "scripts/user_prompt_submit.py": "f378f5b5c31efb75aec6ebd10ff0e7389e80b6baad35a452aa32dc778e2bd62b",
+    "scripts/stop.py": "799c0913b49cc53b378820e44bf9f70e31babe9ce6ed72a437c5fc3e6591021b",
+    "scripts/post_tool_use.py": "185aa0dad1fcd2abca427105922f2eab09f98b85c2637a6511984fd25f0b85d4",
+    "scripts/subagent_stop.py": "8543b9126a390a64e340bc9993cecb04a30158b99eec996fc65bb18386491bd7"
+  },
+  "trustedEvents": [
+    "postToolUse",
+    "stop",
+    "subagentStop",
+    "userPromptSubmit"
+  ],
+  "parentSession": "01a22298-ab9f-76f3-bc9b-1528cd67d1f1",
+  "negative": {
+    "turn": "01a22298-ac0d-7850-9b46-97e9464be944",
+    "dispatch": [
+      0,
+      0
+    ],
+    "detail": null
+  },
+  "seedTurn": "01a22298-adbe-71b3-857a-8cbc38694a57",
+  "positive": {
+    "turn": "01a22298-aee2-7091-adf6-8ff8d29a6051",
+    "dispatch": [
+      1,
+      0
+    ],
+    "child": "01a22298-af5b-75c2-a4c3-192acd0759ca",
+    "detailLink": "details/01a22298-aee2-7091-adf6-8ff8d29a6051.md",
+    "toolCalls": [
+      {
+        "name": "spawn_agent",
+        "namespace": "multi_agent_v1",
+        "callId": "t015-spawn",
+        "arguments": "{\"message\": \"T015_CHILD_INPUT · 提炼：请在多步骤改动后汇报实际验证命令。\"}",
+        "output": "{\"agent_id\":\"01a22298-af5b-75c2-a4c3-192acd0759ca\",\"nickname\":\"Pascal\"}"
+      },
+      {
+        "name": "wait_agent",
+        "namespace": "multi_agent_v1",
+        "callId": "t015-wait",
+        "arguments": "{\"timeout_ms\": 10000, \"targets\": [\"01a22298-af5b-75c2-a4c3-192acd0759ca\"]}",
+        "output": "{\"status\":{\"01a22298-af5b-75c2-a4c3-192acd0759ca\":{\"completed\":\"T015_CHILD_RESULT：在多步骤改动后汇报实际验证命令。\"}},\"timed_out\":false}"
+      }
+    ],
+    "detailByteOffsets": [
+      55388,
+      56744,
+      57543,
+      58987,
+      60323,
+      61046
+    ]
+  }
+}

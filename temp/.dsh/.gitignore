@@ -1,0 +1,8 @@
+*
+!/.gitignore
+!/patches/
+!/patches/*.yml
+!/profiles/
+!/profiles/*/
+!/profiles/*/package.json
+!/profiles/*/pnpm-workspace.yaml

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="安装/更新 DSH web profile 插件"
+
+exec pnpm exec dsh plugin --profile web install "$@"

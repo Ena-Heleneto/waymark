@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="以终端 TUI 模式启动 DSH"
+#MISE depends=["dsh:check"]
+#MISE raw=true
+
+exec pnpm exec dsh web --no-open --port 0 "$@"

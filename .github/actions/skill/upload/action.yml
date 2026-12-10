@@ -1,0 +1,156 @@
+name: 技能发布上传
+description: 将同次归档和安装入口上传到目标桶并登记版本。
+
+inputs:
+  r2AccountId:
+    description: 目标 R2 账号 ID
+    required: true
+  r2BucketName:
+    description: 目标 R2 桶名
+    required: true
+  r2AccessKeyId:
+    description: 目标 R2 访问密钥 ID
+    required: true
+  r2SecretAccessKey:
+    description: 目标 R2 访问密钥
+    required: true
+  versionJson:
+    description: 定版作业输出的单条版本 JSON
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: 下载构建制品
+      uses: actions/download-artifact@v4
+      with:
+        name: skills-build-dist
+        path: ${{ runner.temp }}/skills-build-dist
+
+    - name: 判断线上版本表是否存在
+      id: check-release-table
+      shell: bash
+      env:
+        R2_ACCOUNT_ID: ${{ inputs.r2AccountId }}
+        R2_BUCKET_NAME: ${{ inputs.r2BucketName }}
+        AWS_ENDPOINT_URL_S3: https://${{ inputs.r2AccountId }}.r2.cloudflarestorage.com
+        AWS_ACCESS_KEY_ID: ${{ inputs.r2AccessKeyId }}
+        AWS_SECRET_ACCESS_KEY: ${{ inputs.r2SecretAccessKey }}
+        AWS_DEFAULT_REGION: auto
+        AWS_EC2_METADATA_DISABLED: 'true'
+        AWS_CLI_ERROR_FORMAT: legacy
+        AWS_RETRY_MODE: standard
+        AWS_MAX_ATTEMPTS: '1'
+      run: |
+        : "${R2_ACCOUNT_ID:?缺少 R2 账号 ID}" "${R2_BUCKET_NAME:?缺少 R2 桶名}"
+        : "${AWS_ACCESS_KEY_ID:?缺少 R2 Access Key ID}" "${AWS_SECRET_ACCESS_KEY:?缺少 R2 Secret Access Key}"
+        if [[ ! "$R2_ACCOUNT_ID" =~ ^[a-zA-Z0-9]+$ ]]; then
+          printf '%s\n' 'R2 账号 ID 格式无效' >&2
+          exit 1
+        fi
+        source_missing="$(aws s3api list-objects-v2 \
+          --bucket "$R2_BUCKET_NAME" \
+          --prefix release.json \
+          --query '!contains(Contents[].Key || `[]`, `"release.json"`)' \
+          --output json)"
+        printf 'source_missing=%s\n' "$source_missing" >> "$GITHUB_OUTPUT"
+
+    - name: 创建空版本表
+      id: create-release-table
+      if: steps.check-release-table.outputs.source_missing == 'true'
+      shell: bash
+      run: |
+        table_path="$RUNNER_TEMP/skills-release-table/release.previous.json"
+        mkdir -p -- "${table_path%/*}"
+        printf '[]\n' > "$table_path"
+        printf 'path=%s\n' "$table_path" >> "$GITHUB_OUTPUT"
+
+    - name: 下载线上版本表
+      id: download-release-table
+      if: steps.check-release-table.outputs.source_missing == 'false'
+      shell: bash
+      env:
+        R2_ACCOUNT_ID: ${{ inputs.r2AccountId }}
+        R2_BUCKET_NAME: ${{ inputs.r2BucketName }}
+        AWS_ENDPOINT_URL_S3: https://${{ inputs.r2AccountId }}.r2.cloudflarestorage.com
+        AWS_ACCESS_KEY_ID: ${{ inputs.r2AccessKeyId }}
+        AWS_SECRET_ACCESS_KEY: ${{ inputs.r2SecretAccessKey }}
+        AWS_DEFAULT_REGION: auto
+        AWS_EC2_METADATA_DISABLED: 'true'
+        AWS_CLI_ERROR_FORMAT: legacy
+        AWS_RETRY_MODE: standard
+        AWS_MAX_ATTEMPTS: '1'
+      run: |
+        table_path="$RUNNER_TEMP/skills-release-table/release.previous.json"
+        mkdir -p -- "${table_path%/*}"
+        response="$(aws s3api get-object \
+          --bucket "$R2_BUCKET_NAME" \
+          --key release.json \
+          --query ETag \
+          --output json \
+          "$table_path")"
+        source_etag="$(jq -er '
+          if type == "string" and test("\\A\"[^\"[:space:][:cntrl:]]+\"\\z") then .
+          else error("线上版本表缺少有效的 ETag") end
+        ' <<< "$response")"
+        printf 'path=%s\nsource_etag=%s\n' "$table_path" "$source_etag" >> "$GITHUB_OUTPUT"
+
+    - name: 生成待发布版本表
+      id: generate-release-table
+      shell: bash
+      env:
+        VERSION_JSON: ${{ inputs.versionJson }}
+        SOURCE_TABLE_PATH: ${{ steps.create-release-table.outputs.path || steps.download-release-table.outputs.path }}
+      run: |
+        table_path="$RUNNER_TEMP/skills-release-table/release.json"
+        release_table="$(jq -e --argjson entry "$VERSION_JSON" '[$entry] + .' "$SOURCE_TABLE_PATH")"
+        printf '%s\n' "$release_table" > "$table_path"
+        printf 'path=%s\n' "$table_path" >> "$GITHUB_OUTPUT"
+
+    - name: 组装待上传文件
+      id: assemble-release-files
+      shell: bash
+      working-directory: ${{ runner.temp }}/skills-build-dist/core
+      env:
+        ARCHIVE_KEY: release/${{ fromJSON(inputs.versionJson).version }}/skills.tar.gz
+        RELEASE_TABLE_PATH: ${{ steps.generate-release-table.outputs.path }}
+      run: |
+        publish_dir="$RUNNER_TEMP/skills-release-files"
+        mkdir -p -- "$publish_dir/${ARCHIVE_KEY%/*}"
+        cp -- payload.gz "$publish_dir/$ARCHIVE_KEY"
+        cp -- install.sh "$publish_dir/install.sh"
+        cp -- "$RELEASE_TABLE_PATH" "$publish_dir/release.json"
+        printf 'path=%s\narchive_key=%s\n' "$publish_dir" "$ARCHIVE_KEY" >> "$GITHUB_OUTPUT"
+
+    - name: 上传到 R2
+      shell: bash
+      working-directory: ${{ steps.assemble-release-files.outputs.path }}
+      env:
+        R2_BUCKET_NAME: ${{ inputs.r2BucketName }}
+        AWS_ENDPOINT_URL_S3: https://${{ inputs.r2AccountId }}.r2.cloudflarestorage.com
+        AWS_ACCESS_KEY_ID: ${{ inputs.r2AccessKeyId }}
+        AWS_SECRET_ACCESS_KEY: ${{ inputs.r2SecretAccessKey }}
+        AWS_DEFAULT_REGION: auto
+        AWS_EC2_METADATA_DISABLED: 'true'
+        AWS_CLI_ERROR_FORMAT: legacy
+        AWS_RETRY_MODE: standard
+        AWS_MAX_ATTEMPTS: '1'
+        ARCHIVE_KEY: ${{ steps.assemble-release-files.outputs.archive_key }}
+        SOURCE_MISSING: ${{ steps.check-release-table.outputs.source_missing }}
+        SOURCE_ETAG: ${{ steps.download-release-table.outputs.source_etag }}
+      run: |
+        put_object() {
+          local key="$1" content_type="$2"
+          shift 2
+          printf '上传 %s\n' "$key"
+          aws s3api put-object --bucket "$R2_BUCKET_NAME" --key "$key" \
+            --body "$key" --content-type "$content_type" "$@" >/dev/null
+        }
+
+        put_object "$ARCHIVE_KEY" application/gzip --if-none-match '*'
+        put_object install.sh 'text/plain; charset=utf-8'
+        if [[ "$SOURCE_MISSING" == true ]]; then
+          put_object release.json application/json --if-none-match '*'
+        else
+          put_object release.json application/json --if-match "${SOURCE_ETAG:?缺少线上版本表的 ETag}"
+        fi

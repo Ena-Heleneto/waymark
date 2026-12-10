@@ -1,0 +1,129 @@
+"""重放两个独立写入进程从相同基准采纳候选的交错。"""
+
+import fcntl
+import json
+import multiprocessing
+import os
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+
+
+def read_current(root):
+    """固定一次指针读取，并从同一版本读回全部内容。"""
+    version = (root / "current").read_text().strip()
+    return version, read_bundle(root / "versions" / version)
+
+
+def read_bundle(path):
+    """从一个版本目录读取规则、各项依据和便携目录。"""
+    return {
+        name: (path / name).read_text()
+        for name in ("rules.json", "links.json", "skills/collaboration/SKILL.md")
+    }
+
+
+def write_bundle(path, label):
+    """准备包含多对多关系及目录的合成快照。"""
+    (path / "skills/collaboration").mkdir(parents=True)
+    rules = {
+        "report": {"context": "多步骤改动后", "action": f"报告 {label} 的验证结果"},
+        "handoff": {"context": "任务交接时", "action": f"说明 {label} 的已验证范围"},
+    }
+    (path / "rules.json").write_text(json.dumps(rules, ensure_ascii=False))
+    links = {"report": ["traits/checks.md", f"traits/report-{label}.md"], "handoff": ["traits/checks.md"]}
+    (path / "links.json").write_text(json.dumps(links))
+    (path / "skills/collaboration/SKILL.md").write_text(f"# {label}\n\n{rules['report']['action']}\n")
+
+
+def adopt(root, label, unsafe, first, ready, committed, results):
+    """使用一个锁比较基准并切换已读回的完整版本。"""
+    candidate = root / "candidates" / label
+    base = (candidate / "base").read_text().strip()
+    observed = read_current(root)[0] if unsafe else None
+    ready.wait(timeout=10)
+    if not first and not committed.wait(10):
+        raise RuntimeError("第一个写入者未完成")
+    try:
+        with (root / "write.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            current = observed if unsafe else read_current(root)[0]
+            if current != base:
+                results.put((label, "stale"))
+                return
+            version = f"V1-{label}"
+            target = root / "versions" / version
+            shutil.copytree(candidate, target, ignore=shutil.ignore_patterns("base"))
+            assert read_bundle(candidate) == read_bundle(target)
+            if label == "failure":
+                raise OSError("模拟切换当前版本前失败")
+            pending = root / f".current-{label}"
+            pending.write_text(version + "\n")
+            os.replace(pending, root / "current")
+            assert read_current(root) == (version, read_bundle(candidate))
+            results.put((label, "adopted"))
+    except OSError as error:
+        if label != "failure":
+            raise
+        results.put((label, str(error)))
+    finally:
+        if first:
+            committed.set()
+
+
+def run_case(case, order, unsafe=False):
+    """固定同版准备与写入先后，检查实际版本和候选。"""
+    with tempfile.TemporaryDirectory(prefix="foundry-t019-") as scratch:
+        root = Path(scratch)
+        write_bundle(root / "versions/V0", "V0")
+        (root / "current").write_text("V0\n")
+        original = read_current(root)
+        for label in order:
+            candidate = root / "candidates" / label
+            write_bundle(candidate, label)
+            (candidate / "base").write_text("V0\n")
+        candidates_before = {label: read_bundle(root / "candidates" / label) for label in order}
+        ctx = multiprocessing.get_context("spawn")
+        ready = ctx.Barrier(len(order))
+        committed = ctx.Event()
+        results = ctx.Queue()
+        workers = [
+            ctx.Process(target=adopt, args=(root, label, unsafe, i == 0, ready, committed, results))
+            for i, label in enumerate(order)
+        ]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join(15)
+            if worker.is_alive():
+                worker.terminate()
+                worker.join()
+                raise RuntimeError("采纳探针超时")
+            assert worker.exitcode == 0
+        outcomes = dict(results.get(timeout=2) for _ in order)
+        version, bundle = read_current(root)
+        assert all((root / "candidates" / label / "base").read_text() == "V0\n" for label in order)
+        assert {label: read_bundle(root / "candidates" / label) for label in order} == candidates_before
+        if order == ["failure"]:
+            assert (version, bundle) == original
+            assert outcomes == {"failure": "模拟切换当前版本前失败"}
+            assert read_bundle(root / "versions/V1-failure") == read_bundle(root / "candidates/failure")
+        else:
+            winner = order[-1] if unsafe else order[0]
+            assert (version, bundle) == (f"V1-{winner}", read_bundle(root / "candidates" / winner))
+            assert outcomes == {order[0]: "adopted", order[1]: "adopted" if unsafe else "stale"}
+        assert read_bundle(root / "versions/V0") == original[1]
+        return {"case": case, "outcomes": outcomes, "current": version, "candidatesRetained": order}
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["baseline"]:
+        cases = [run_case("协调外比较", ["A", "B"], unsafe=True)]
+    else:
+        cases = [
+            run_case("协调内比较 A 先", ["A", "B"]),
+            run_case("协调内比较 B 先", ["B", "A"]),
+            run_case("发布前失败", ["failure"]),
+        ]
+    print(json.dumps(cases, ensure_ascii=False, indent=2))

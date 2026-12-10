@@ -1,0 +1,8 @@
+[tools]
+node = "24"
+pnpm = "latest"
+python = "latest"
+uv = "latest"
+
+[env]
+DSH_HOME = "{{config_root}}/.dsh"

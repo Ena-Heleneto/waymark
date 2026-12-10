@@ -1,0 +1,8 @@
+{
+  "fields": [
+    {
+      "key": "provinceOrState",
+      "required": true
+    }
+  ]
+}

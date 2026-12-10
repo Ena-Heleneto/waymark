@@ -1,0 +1,72 @@
+name: skills-pipeline-release
+
+on:
+  push:
+  workflow_call:
+    inputs:
+      target:
+        description: 复用调用时的发布目标，test 或 production
+        required: false
+        type: string
+        default: test
+    secrets:
+      SKILL_DEPLOY_R2_ACCESS_KEY_ID:
+        required: false
+      SKILL_DEPLOY_R2_SECRET_ACCESS_KEY:
+        required: false
+
+permissions: {}
+
+# 推送 main 或复用调用指定 production 时进入生产，其余进入测试
+env:
+  PUBLISH_TARGET: &publish-target ${{ (inputs.target == 'production' || (github.event_name == 'push' && github.ref_name == 'main')) && 'production' || 'release' }}
+
+concurrency:
+  group: skills-publish-${{ github.ref }}
+  queue: max
+
+jobs:
+  build:
+    # 标签推送、分支删除和运行重试没有可发布的提交
+    if: ${{ github.run_attempt == 1 && !github.event.deleted && github.ref_type == 'branch' }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    environment: *publish-target
+    outputs:
+      sourceRevision: ${{ steps.build.outputs.sourceRevision }}
+    steps:
+      - name: 构建技能发布制品
+        id: build
+        uses: $/.github/actions/skill/build
+        with:
+          sourceRevision: ${{ github.sha }}
+          mode: ${{ env.PUBLISH_TARGET }}
+
+  prepare-release:
+    needs: build
+    if: ${{ needs.build.outputs.sourceRevision == github.sha }}
+    runs-on: ubuntu-24.04
+    environment: *publish-target
+    outputs:
+      versionJson: ${{ steps.prepare.outputs.versionJson }}
+    steps:
+      - name: 生成技能发布版本记录
+        id: prepare
+        uses: $/.github/actions/skill/prepare-release
+
+  upload:
+    needs: prepare-release
+    if: ${{ github.run_attempt == 1 && needs.prepare-release.outputs.versionJson != '' }}
+    runs-on: ubuntu-24.04
+    environment: *publish-target
+    steps:
+      - name: 上传技能发布制品
+        uses: $/.github/actions/skill/upload
+        with:
+          r2AccountId: ${{ vars.SKILL_DEPLOY_R2_ACCOUNT_ID }}
+          # 按目标选定变量名，桶值缺失时由上传 Action 中断，不回退到另一环境
+          r2BucketName: ${{ vars[env.PUBLISH_TARGET == 'production' && 'SKILL_DEPLOY_PROD_R2_BUCKET_NAME' || 'SKILL_DEPLOY_RELEASE_R2_BUCKET_NAME'] }}
+          r2AccessKeyId: ${{ secrets.SKILL_DEPLOY_R2_ACCESS_KEY_ID }}
+          r2SecretAccessKey: ${{ secrets.SKILL_DEPLOY_R2_SECRET_ACCESS_KEY }}
+          versionJson: ${{ needs.prepare-release.outputs.versionJson }}
