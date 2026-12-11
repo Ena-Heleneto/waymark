@@ -29,7 +29,7 @@ packages/skills/src/
 
 ### 扫描与静默跳过规则
 
-1. 仅扫描当前 Vite 构建模式下**已启用集合**及其下**已启用技能**的 `tests/` 目录；未启用集合或未启用技能下的 `tests/` 一律忽略。
+1. 仅扫描当前 Vite 构建模式下**已启用集合**及其下**已启用技能**的 `tests/` 目录；未启用集合或未启用技能下的 `tests/` 一律忽略。若某个已启用集合在当前模式下没有任何已启用技能（`mountedSkills` 为空），其集合级 `tests/` 亦静默跳过，避免 `treatment` 退化为零技能空白组。
 2. 已启用集合或已启用技能不存在 `tests/` 目录、或 `tests/` 目录为空时，构建静默跳过（0 报错、0 告警）。
 3. `tests/` 下仅将普通子目录识别为用例 `<case-name>`；若发现用例目录内存在软链接或缺少必选文件（`case.json`、`prompt.txt`、`workspace/`、`verify.mjs`），构建阶段直接报错终止，避免静默漏测。
 4. `dist/core/` 技能安装归档构建 MUST 彻底排除所有技能目录下的 `tests/` 目录；`dist/core/payload.gz` 中不允许出现任何 `tests/` 路径。

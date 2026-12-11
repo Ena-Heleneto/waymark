@@ -26,7 +26,7 @@ node packages/skills/dist/test/run.mjs [options]
 
 ### 默认 `agy` 驱动启动参数
 
-当未显式覆盖 `--driver-cmd` 且未提供自定义 `--driver-arg` 时，引擎自动组装：
+当未显式覆盖 `--driver-cmd` 且未提供自定义 `--driver-arg` 时，引擎自动组装（`<groupAgentLogPath>` 指向独立文件 `<outputDir>/<safe-case-id>/<group>/agent.log`，避免与 `agent-stderr.log` 并发写入冲突）：
 
 ```text
 agy acp --stdio --include-default-customizations=false --sandbox --log-file <groupAgentLogPath>
@@ -55,29 +55,31 @@ agy acp --stdio --include-default-customizations=false --sandbox --log-file <gro
 ## 3. 隔离工作区与归档档案结构
 
 - **运行时隔离**：每组在 `os.tmpdir()` 下创建仓库外部的独立临时工作区并初始化空 `.git/` 标记，复制初始夹具；`baseline` 保持无 `.agents/skills/`，`treatment` 将目标技能快照复制到 `<tmp>/.agents/skills/<skill-name>/`。
-- **运行后归档**：无论成功、失败或超时，均将现场工作区快照、提示词与日志归档到输出目录（默认 `<dist/test>/runs/<run-id>/`），随后清理系统临时目录：
+- **运行后归档与校验顺序**：无论成功、失败或超时，均先将现场工作区快照（排除临时 `.git/` 标记，保留 `.agents/skills/` 以便人工核验挂载状态）、提示词与日志归档到输出目录（默认 `<dist/test>/runs/<run-id>/`，其中 `<safe-case-id>` 固定按 `descriptor.id.replaceAll('/', '__')` 生成），再对归档后的 `<group>/workspace/` 执行 `verify.mjs` 只读校验，最后清理系统临时目录：
 
 ```text
 <outputDir>/
 ├── summary.md
 ├── results.json
-└── <safe-case-id>/
+└── <safe-case-id>/                          # 由 descriptor.id.replaceAll('/', '__') 生成
     ├── prompt.txt
     ├── baseline/
     │   ├── workspace/
     │   ├── acp-trace.jsonl
     │   ├── agent-stderr.log
+    │   ├── agent.log                        # 仅默认 agy 驱动时由 --log-file 生成
     │   └── verify.json
     └── treatment/
         ├── workspace/
         ├── acp-trace.jsonl
         ├── agent-stderr.log
+        ├── agent.log                        # 仅默认 agy 驱动时由 --log-file 生成
         └── verify.json
 ```
 
 ## 4. 退出码语义
 
-| 退出码 | 含义                                                                                                                  |
-| ------ | --------------------------------------------------------------------------------------------------------------------- |
-| `0`    | `--help`/`--list` 正常结束；或已执行至少 1 条用例且全部用例为 `pass`（零“未生效”、零“退化”、零驱动/超时/校验异常）    |
-| `1`    | 任一用例存在“未生效”规则、“退化”规则、超时、驱动异常或校验脚本异常；或筛选结果为空（未匹配任何用例）；或 CLI 参数非法 |
+| 退出码 | 含义                                                                                                                               |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `0`    | `--help` 或 `--list`（即便筛选结果为空）正常结束；或实际执行模式下已执行至少 1 条用例且全部用例为 `pass`（零“未生效”、零“退化”、零异常） |
+| `1`    | 实际执行模式下筛选结果为空（未匹配任何用例）；任一用例存在“未生效”规则、“退化”规则、超时、驱动异常或校验脚本异常；或 CLI 参数非法    |

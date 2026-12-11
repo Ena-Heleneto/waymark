@@ -68,7 +68,7 @@
 | `permissionEvents` | `{ total: number, approved: number, rejected: number }`                                  | 权限请求拦截统计                                                          |
 | `error`            | `string \| null`                                                                         | 驱动异常、超时或校验脚本异常说明                                          |
 | `verify`           | `GroupVerifyResult \| null`                                                              | 校验成功时的结果对象；发生异常时为 `null`                                 |
-| `artifacts`        | `{ workspaceDir: string, traceFile: string, stderrLogFile: string, verifyFile: string }` | 相对本次运行目录 `<run-dir>` 的归档路径                                   |
+| `artifacts`        | `{ workspaceDir: string, traceFile: string, stderrLogFile: string, agentLogFile?: string, verifyFile: string }` | 相对本次运行目录 `<run-dir>` 的归档路径（默认 `agy` 驱动时独立写入 `agentLogFile`，避免与 `agent-stderr.log` 并发冲突） |
 
 ## 5. 4 状态规则对照效果（`RuleEffectOutcome`）
 
