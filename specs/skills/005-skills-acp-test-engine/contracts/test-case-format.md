@@ -15,7 +15,7 @@ packages/skills/src/
     │       ├── case.json                    # [必选] 用例元数据
     │       ├── prompt.txt                   # [必选] 发送给 ACP 会话的任务提示词
     │       ├── workspace/                   # [必选] 初始夹具目录（复制到隔离 cwd）
-    │       └── verify.mjs                   # [必选] 最终产物自动校验脚本
+    │       └── verify.ts                    # [必选] 使用 defineHandleTest 编写的产物校验脚本（构建后产出零依赖 verify.mjs）
     └── <skill>/
         ├── SKILL.md
         ├── references/                      # [可选] 技能规则文件
@@ -24,15 +24,15 @@ packages/skills/src/
                 ├── case.json
                 ├── prompt.txt
                 ├── workspace/
-                └── verify.mjs
+                └── verify.ts
 ```
 
 ### 扫描与静默跳过规则
 
 1. 仅扫描当前 Vite 构建模式下**已启用集合**及其下**已启用技能**的 `tests/` 目录；未启用集合或未启用技能下的 `tests/` 一律忽略。若某个已启用集合在当前模式下没有任何已启用技能（`mountedSkills` 为空），其集合级 `tests/` 亦静默跳过，避免 `treatment` 退化为零技能空白组。
 2. 已启用集合或已启用技能不存在 `tests/` 目录、或 `tests/` 目录为空时，构建静默跳过（0 报错、0 告警）。
-3. `tests/` 下仅将普通子目录识别为用例 `<case-name>`；若发现用例目录内存在软链接或缺少必选文件（`case.json`、`prompt.txt`、`workspace/`、`verify.mjs`），构建阶段直接报错终止，避免静默漏测。
-4. `dist/core/` 技能安装归档构建 MUST 彻底排除所有技能目录下的 `tests/` 目录；`dist/core/payload.gz` 中不允许出现任何 `tests/` 路径。
+3. `tests/` 下仅将普通子目录识别为用例 `<case-name>`；若发现用例目录内存在软链接、缺少必选文件（`case.json`、`prompt.txt`、`workspace/`、`verify.ts`）或 `verify.ts` 未使用 `defineHandleTest` 导出，构建阶段直接报错终止，避免静默漏测。
+4. `dist/core/` 技能安装归档构建 MUST 彻底排除所有技能目录下的 `tests/` 与 `docs/` 目录（同时完整保留技能自身 `README.md`）；`dist/core/payload.gz` 中不允许出现任何 `tests/` 或 `docs/` 路径。
 
 ## 2. `case.json` 格式契约
 
@@ -50,38 +50,20 @@ packages/skills/src/
 - `description`（可选）：单行中文说明，供汇总报告展示。
 - `timeoutMs`（可选）：正整数毫秒，覆盖全局默认超时（180000ms）。
 
-## 3. `verify.mjs` 产物自动校验接口契约
+## 3. `verify.ts`（源码）与 `verify.mjs`（构建产物）自动校验接口契约
 
-`verify.mjs` 为标准 ESM 模块，仅可依赖 Node.js 内置模块（`node:fs/promises`、`node:path` 等），默认导出异步或同步校验函数：
+源码中的 `verify.ts` 仅可依赖 Node.js 内置模块（`node:fs/promises`、`node:path` 等）与 `#utils/define-handle-test`，以 Nuxt 风格单参数上下文回调包装器 `defineHandleTest` 默认导出同步或异步校验逻辑；构建 `dist/test/` 时由 `vite-plugin-test` 产出零外部依赖的纯 ESM `verify.mjs` 供独立运行时直接 `import()` 执行：
 
-```js
-/**
- * 仅检查最终工作区产物文件，返回原子规则检查列表。
- *
- * @param {{
- *   workspaceDir: string,
- *   group: 'baseline' | 'treatment',
- *   caseMeta: {
- *     id: string,
- *     scope: 'skill' | 'collection',
- *     collection: string,
- *     skill: string | null,
- *     name: string,
- *     type: 'trigger' | 'rule',
- *   }
- * }} context 当前测试组上下文信息。
- * @returns {Promise<{
- *   checks: Array<{ id: string, name: string, passed: boolean, detail?: string }>,
- *   notes?: string[]
- * }>} 原子规则检查结果与可选人工复核说明。
- */
-export default async function verify({ workspaceDir }) {
+```ts
+import { defineHandleTest } from '#utils/define-handle-test'
+
+export default defineHandleTest(async ({ workspaceDir }) => {
   return {
     checks: [
       { id: 'example-rule', name: '示例规则说明', passed: true, detail: '符合预期' },
     ],
   }
-}
+})
 ```
 
 ### 校验函数约束
@@ -101,7 +83,7 @@ packages/skills/dist/test/
 │   ├── report.mjs
 │   └── workspace.mjs
 ├── skills/
-│   └── <collection>/<skill>/...             # 洁净技能快照（已排除 tests/ 与顶层 README.md）
+│   └── <collection>/<skill>/...             # 洁净技能快照（已排除 tests/ 与 docs/，完整保留技能自身 README.md）
 └── cases/
     ├── collections/<collection>/<case-name>/
     │   ├── case.json

@@ -26,7 +26,7 @@
 - `case.json`：必须是普通 JSON 文件且声明合法的 `type`（`'trigger' | 'rule'`）。
 - `prompt.txt`：必须是普通非空 UTF-8 文本文件。
 - `workspace/`：必须是普通目录（可以为空目录，但不能是软链接）。
-- `verify.mjs`：必须是普通 ESM 模块文件，默认导出校验函数。
+- `verify.ts`：必须是普通 TS 模块文件，使用 `defineHandleTest` 默认导出校验回调（构建至 `dist/test/` 时产出零外部依赖的纯 ESM `verify.mjs`）。
 
 ## 2. 构建清单（`TestManifest`, `dist/test/manifest.json`）
 

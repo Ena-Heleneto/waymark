@@ -41,6 +41,18 @@ function skillFixture(t) {
   const output = join(root, 'dist')
   mkdirSync(source, { recursive: true })
   mkdirSync(output)
+  mkdirSync(join(root, 'docs'), { recursive: true })
+  writeFileSync(join(root, 'docs/index.md'), [
+    '---',
+    'title: 技能安装指南',
+    'description: 隔离夹具默认首屏说明',
+    '---',
+    '',
+    '```bash',
+    'curl --proto \'=https\' --tlslv1.2 -fsSL \'__SKILLS_INSTALL_URL__\' | bash',
+    '```',
+    '',
+  ].join('\n'))
   writeFileSync(join(source, 'SKILL.md'), '# 示例技能\n')
   writeFileSync(join(output, 'previous.txt'), '上一轮产物\n')
   writeSkillConfig(collection)
@@ -227,44 +239,148 @@ test('自定义输出目录同时接收入口、技能正文和附件', (t) => {
   }
 })
 
-test('真实构建交付同次下载入口的指南及可扫描的集合样例', (t) => {
-  /**
-   * 使用独占项目的默认输出验证文档资产。
-   */
+test('真实构建按 enabled 动态递归扫描各级 docs/ 目录并排除技能 docs/、保留技能 README.md', (t) => {
   const fixture = skillFixture(t)
-  /**
-   * 通过主线 Vite 配置运行正常构建。
-   */
+  writeFileSync(join(fixture.root, 'docs/index.md'), [
+    '---',
+    'title: 技能首页',
+    'description: 自定义根文档首屏',
+    '---',
+    '',
+    '自定义根文档首屏：',
+    '',
+    '```bash',
+    'curl --proto \'=https\' --tlslv1.2 -fsSL \'__SKILLS_INSTALL_URL__\' | bash',
+    '```',
+    '',
+  ].join('\n'))
+  writeFileSync(join(fixture.root, 'docs/faq.md'), '---\ntitle: 常见问题\n---\n\n`__SKILLS_INSTALL_URL__`\n')
+
+  mkdirSync(join(fixture.collection, 'docs'), { recursive: true })
+  writeFileSync(join(fixture.collection, 'docs/index.md'), '---\ntitle: 工作流集合\n---\n\n工作流集合说明。\n')
+  writeFileSync(join(fixture.collection, 'docs/overview.md'), '---\ntitle: 工作流总览\n---\n\n不固定文件名测试。\n')
+
+  writeFileSync(join(fixture.source, 'README.md'), '# 技能自带 README（应随安装归档交付）\n')
+  mkdirSync(join(fixture.source, 'docs/guides'), { recursive: true })
+  writeFileSync(join(fixture.source, 'docs/index.md'), '---\ntitle: 示例技能文档\n---\n\n仅用于文档站的示例技能说明。\n')
+  writeFileSync(join(fixture.source, 'docs/guides/advanced.md'), '---\ntitle: 进阶用法\n---\n\n子目录动态文档。\n')
+  mkdirSync(join(fixture.source, 'references'), { recursive: true })
+  writeFileSync(join(fixture.source, 'references/guide.md'), '# 参考文档\n')
+
+  mkdirSync(join(fixture.collection, 'no-doc-skill/docs'), { recursive: true })
+  writeFileSync(join(fixture.collection, 'no-doc-skill/SKILL.md'), '# 空文档目录技能\n')
+
+  mkdirSync(join(fixture.collection, 'disabled-skill/docs'), { recursive: true })
+  writeFileSync(join(fixture.collection, 'disabled-skill/SKILL.md'), '# 禁用技能\n')
+  writeFileSync(join(fixture.collection, 'disabled-skill/docs/index.md'), '---\ntitle: 禁用技能\n---\n\n不应输出。\n')
+
+  writeSkillConfig(fixture.collection, 'workflow', {
+    'sample': { enabled: true },
+    'no-doc-skill': { enabled: true },
+    'disabled-skill': { enabled: false },
+  })
+
+  const codingDir = join(fixture.root, 'src/coding')
+  mkdirSync(join(codingDir, 'ts-conventions/docs'), { recursive: true })
+  writeFileSync(join(codingDir, 'ts-conventions/SKILL.md'), '# ts-conventions\n')
+  writeFileSync(join(codingDir, 'ts-conventions/README.md'), '# ts-conventions 自身 README\n')
+  writeFileSync(join(codingDir, 'ts-conventions/docs/usage.md'), '---\ntitle: TS 规范使用\n---\n\nTS 规范说明。\n')
+  writeSkillConfig(codingDir, 'coding', { 'ts-conventions': { enabled: true } })
+
+  const disabledCollection = join(fixture.root, 'src/disabled-collection')
+  mkdirSync(join(disabledCollection, 'docs'), { recursive: true })
+  mkdirSync(join(disabledCollection, 'hidden-skill/docs'), { recursive: true })
+  writeFileSync(join(disabledCollection, 'docs/index.md'), '---\ntitle: 禁用集合\n---\n\n不应输出。\n')
+  writeFileSync(join(disabledCollection, 'hidden-skill/SKILL.md'), '# hidden-skill\n')
+  writeFileSync(join(disabledCollection, 'hidden-skill/docs/index.md'), '---\ntitle: 禁用集合技能\n---\n\n不应输出。\n')
+  writeFileSync(join(disabledCollection, 'collection.config.ts'), `export default ${JSON.stringify({ packageName: 'disabled-collection', publish: false, skill: { 'hidden-skill': { enabled: true } } })}\n`)
+
   const result = buildSkills(fixture.root)
   assert.ifError(result.error)
   assert.equal(result.status, 0, result.stderr)
+  assert.doesNotMatch(result.stderr, /docs|缺少文档|告警/u)
 
-  /**
-   * 根指南必须交付可索引的元数据及本次构建的安装地址。
-   */
   const guide = readFileSync(join(fixture.output, 'docs/index.md'), 'utf8')
-  assert.match(guide, /^---\ntitle: .+\ndescription: .+\n---\n/u)
+  assert.match(guide, /^---\ntitle: 技能首页\ndescription: 自定义根文档首屏\n---\n/u)
+  assert.ok(guide.includes('自定义根文档首屏：'))
   assert.ok(guide.includes('\'https://downloads.example.invalid/skills/install.sh\''))
   assert.doesNotMatch(guide, /__SKILLS_INSTALL_URL__/u)
+  assert.equal(readFileSync(join(fixture.output, 'docs/faq.md'), 'utf8'), '---\ntitle: 常见问题\n---\n\n`https://downloads.example.invalid/skills/install.sh`\n')
   assert.equal(readFileSync(join(fixture.output, 'core/download-base.txt'), 'utf8').trim(), fixtureDownloadBase)
 
-  /**
-   * 两组样例的集合页、技能页继续保留可扫描的占位正文。
-   */
-  const documents = [
-    'frontend/index.md',
-    'frontend/vue-reactivity.md',
-    'workflow/index.md',
-    'workflow/speckit-specify.md',
-  ]
-  for (const documentPath of documents) {
-    /**
-     * 核对 Nuxt Content 可读取的 Markdown 标题和占位正文。
-     */
-    const document = readFileSync(join(fixture.output, 'docs', documentPath), 'utf8')
-    assert.match(document, /^---\ntitle: .+\n---\n/u, documentPath)
-    assert.match(document, /文档待补充/u, documentPath)
-  }
+  assert.equal(readFileSync(join(fixture.output, 'docs/workflow/index.md'), 'utf8'), '---\ntitle: 工作流集合\n---\n\n工作流集合说明。\n')
+  assert.equal(readFileSync(join(fixture.output, 'docs/workflow/overview.md'), 'utf8'), '---\ntitle: 工作流总览\n---\n\n不固定文件名测试。\n')
+  assert.equal(readFileSync(join(fixture.output, 'docs/workflow/sample/index.md'), 'utf8'), '---\ntitle: 示例技能文档\n---\n\n仅用于文档站的示例技能说明。\n')
+  assert.equal(readFileSync(join(fixture.output, 'docs/workflow/sample/guides/advanced.md'), 'utf8'), '---\ntitle: 进阶用法\n---\n\n子目录动态文档。\n')
+  assert.equal(readFileSync(join(fixture.output, 'docs/coding/ts-conventions/usage.md'), 'utf8'), '---\ntitle: TS 规范使用\n---\n\nTS 规范说明。\n')
+
+  for (const absentDoc of [
+    'docs/workflow/no-doc-skill',
+    'docs/workflow/disabled-skill',
+    'docs/coding/index.md',
+    'docs/disabled-collection',
+    'docs/frontend/index.md',
+    'docs/frontend/vue-reactivity.md',
+    'docs/workflow/speckit-specify.md',
+  ])
+    assert.equal(existsSync(join(fixture.output, absentDoc)), false, `不应生成未启用或缺失的文档：${absentDoc}`)
+
+  assert.equal(existsSync(join(fixture.output, 'core/payload/skill/workflow/sample/docs')), false, '技能 docs/ 目录不得进入 core/payload/skill/')
+  assert.equal(existsSync(join(fixture.output, 'core/payload/skill/coding/ts-conventions/docs')), false, '技能 docs/ 目录不得进入 core/payload/skill/')
+  assert.equal(readFileSync(join(fixture.output, 'core/payload/skill/workflow/sample/README.md'), 'utf8'), '# 技能自带 README（应随安装归档交付）\n')
+  assert.equal(readFileSync(join(fixture.output, 'core/payload/skill/coding/ts-conventions/README.md'), 'utf8'), '# ts-conventions 自身 README\n')
+  assert.equal(existsSync(join(fixture.output, 'core/payload/skill/workflow/sample/SKILL.md')), true)
+  assert.equal(existsSync(join(fixture.output, 'core/payload/skill/workflow/sample/references/guide.md')), true)
+
+  const listing = spawnSync('tar', ['-tzf', join(fixture.output, 'core/payload.gz')], { encoding: 'utf8' })
+  assert.ifError(listing.error)
+  assert.equal(listing.status, 0, listing.stderr)
+  const entries = listing.stdout.split('\n').filter(Boolean)
+  const skillDocsEntries = entries.filter(entry => /^skill\/[^/]+\/[^/]+\/docs(?:\/|$)/u.test(entry))
+  assert.deepEqual(skillDocsEntries, [], `core/payload.gz 不得包含技能 docs/ 目录：\n${listing.stdout}`)
+  assert.ok(entries.includes('skill/workflow/sample/README.md'), 'core/payload.gz 必须保留技能自带 README.md')
+  assert.ok(entries.includes('skill/coding/ts-conventions/README.md'), 'core/payload.gz 必须保留技能自带 README.md')
+})
+
+test('包级 docs/ 缺少 __SKILLS_INSTALL_URL__ 占位符时构建失败并保留旧产物', (t) => {
+  const fixture = skillFixture(t)
+  writeFileSync(join(fixture.root, 'docs/index.md'), '---\ntitle: 缺占位符\n---\n\n缺少安装地址占位符。\n')
+
+  const result = buildSkills(fixture.root)
+  assert.ifError(result.error)
+  assert.ok(result.status > 0, result.stdout)
+  assert.match(result.stderr, /__SKILLS_INSTALL_URL__/u)
+  assert.deepEqual(readdirSync(fixture.output), ['previous.txt'])
+  assert.equal(readFileSync(join(fixture.output, 'previous.txt'), 'utf8'), '上一轮产物\n')
+})
+
+test('release 模式执行与 production 相同的 docs/ 动态扫描逻辑', (t) => {
+  const workspace = mkdtempSync(join(tmpdir(), 'foundry-skill-release-'))
+  t.after(() => rmSync(workspace, { recursive: true, force: true }))
+
+  const root = join(workspace, 'packages/skills')
+  const collection = join(root, 'src/coding')
+  const skillDir = join(collection, 'demo-skill')
+  mkdirSync(join(root, 'docs'), { recursive: true })
+  mkdirSync(join(skillDir, 'docs'), { recursive: true })
+  writeFileSync(join(workspace, 'LICENSE'), 'ISC\n')
+  writeFileSync(join(root, 'README.md'), '# 包根普通 README\n')
+  writeFileSync(join(root, 'docs/index.md'), '---\ntitle: 首屏\ndescription: 文档站首屏\n---\n\n`__SKILLS_INSTALL_URL__`\n')
+  writeFileSync(join(skillDir, 'SKILL.md'), '---\nname: demo-skill\ndescription: 示例技能\n---\n\n# demo\n')
+  writeFileSync(join(skillDir, 'README.md'), '# demo 技能自带 README\n')
+  writeFileSync(join(skillDir, 'docs/intro.md'), '---\ntitle: demo\n---\n\n技能说明。\n')
+  writeFileSync(join(collection, 'collection.config.ts'), `export default ${JSON.stringify({ packageName: 'coding', publish: true, skill: { 'demo-skill': { enabled: true } } })}\n`)
+
+  const result = buildSkills(root, ['--mode', 'release'])
+  assert.ifError(result.error)
+  assert.equal(result.status, 0, result.stderr)
+
+  const indexDoc = readFileSync(join(root, 'dist/docs/index.md'), 'utf8')
+  assert.ok(indexDoc.includes('https://downloads.example.invalid/skills/install.sh'))
+  assert.doesNotMatch(indexDoc, /__SKILLS_INSTALL_URL__/u)
+  assert.equal(readFileSync(join(root, 'dist/docs/coding/demo-skill/intro.md'), 'utf8'), '---\ntitle: demo\n---\n\n技能说明。\n')
+  assert.equal(existsSync(join(root, 'dist/core/payload/skill/coding/demo-skill/docs')), false)
+  assert.equal(readFileSync(join(root, 'dist/core/payload/skill/coding/demo-skill/README.md'), 'utf8'), '# demo 技能自带 README\n')
 })
 
 test('真实构建交付压缩的 curl 入口及可选隐匿脚本', (t) => {
@@ -288,7 +404,16 @@ test('真实构建交付压缩的 curl 入口及可选隐匿脚本', (t) => {
   const curlSource = readFileSync(new URL('../../build/core/vite-plugin-curl/install.source.sh', import.meta.url), 'utf8')
   assert.deepEqual(curlScript.match(/^#.*$/gmu), ['#!/usr/bin/env bash'])
   assert.doesNotMatch(curlScript.trimEnd(), /^[ \t]|^\n|\\$/mu)
+  assert.match(curlScript.trimEnd(), /^main "\$@"$/mu)
   assert.equal(curlScript, minifyShellScript(curlSource.replace('__VITE_SKILLS_DOWNLOAD_BASE_URL__', fixtureDownloadBase)))
+  const curlSyntax = spawnSync('bash', ['-n'], { input: curlScript, encoding: 'utf8' })
+  assert.ifError(curlSyntax.error)
+  assert.equal(curlSyntax.status, 0, curlSyntax.stderr)
+  const curlHelp = spawnSync('bash', ['-s', '--', '--help'], { input: curlScript, encoding: 'utf8' })
+  assert.ifError(curlHelp.error)
+  assert.equal(curlHelp.status, 0, curlHelp.stderr)
+  assert.ok(curlHelp.stdout.includes(`'${fixtureDownloadBase}/install.sh'`), curlHelp.stdout)
+  assert.match(curlHelp.stdout, /-v, --version/u)
   /**
    * 用脚本实际输出验证协议、候选及新的包内位置。
    */
@@ -474,7 +599,7 @@ test('重名技能使真实 Vite 构建在清理旧产物前失败', (t) => {
   assert.equal(readFileSync(join(output, 'previous.txt'), 'utf8'), '上一轮产物\n')
 })
 
-test('coding 集合三项领域技能符合 agentskills.io 开放规范且规则链接完整', () => {
+test('coding 集合四项领域技能符合 agentskills.io 开放规范且规则链接完整', () => {
   const packageRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)))
   assert.equal(existsSync(join(packageRoot, 'src/frontend')), false)
   assert.equal(existsSync(join(packageRoot, 'src/coding/business-node-delivery')), false)
@@ -482,9 +607,10 @@ test('coding 集合三项领域技能符合 agentskills.io 开放规范且规则
 
   const allowedFrontmatterKeys = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools'])
   const expectedRuleCounts = {
-    'ts-conventions': 7,
+    'ts-conventions': 11,
     'nuxt-conventions': 2,
     'nuxt-ui-styling': 5,
+    'shell-conventions': 3,
   }
 
   function collectMarkdownFiles(dir, prefix = '') {
@@ -528,5 +654,32 @@ test('coding 集合三项领域技能符合 agentskills.io 开放规范且规则
     assert.doesNotMatch(entryBody, /apps\/playground|本仓库|代码单元|Code Unit/u, `${skillName}/SKILL.md 含禁止残留词`)
     totalRules += actualRuleFiles.length
   }
-  assert.equal(totalRules, 14)
+  assert.equal(totalRules, 21)
+})
+
+test('dist/core 产物彻底排除已启用技能目录下的 tests/ 目录', (t) => {
+  const fixture = skillFixture(t)
+  const sampleCase = join(fixture.source, 'tests/sample-case')
+  mkdirSync(join(sampleCase, 'workspace'), { recursive: true })
+  writeFileSync(join(sampleCase, 'case.json'), JSON.stringify({ type: 'rule', description: '隔离回归夹具' }))
+  writeFileSync(join(sampleCase, 'prompt.txt'), '请保持代码整洁。\n')
+  writeFileSync(join(sampleCase, 'workspace/index.ts'), 'export const value = 1\n')
+  writeFileSync(join(sampleCase, 'verify.mjs'), 'export default async function verify() { return { checks: [{ id: "ok", name: "ok", passed: true }] } }\n')
+
+  const result = buildSkills(fixture.root)
+  assert.ifError(result.error)
+  assert.equal(result.status, 0, result.stderr)
+
+  const copiedSkillDir = join(fixture.output, 'core/payload/skill/workflow/sample')
+  assert.equal(existsSync(join(copiedSkillDir, 'SKILL.md')), true)
+  assert.equal(existsSync(join(copiedSkillDir, 'tests')), false)
+
+  const listing = spawnSync('tar', ['-tzf', join(fixture.output, 'core/payload.gz')], { encoding: 'utf8' })
+  assert.ifError(listing.error)
+  assert.equal(listing.status, 0, listing.stderr)
+  const testEntries = listing.stdout
+    .split('\n')
+    .filter(Boolean)
+    .filter(entry => /(?:^|\/)tests(?:\/|$)/u.test(entry))
+  assert.deepEqual(testEntries, [], `dist/core/payload.gz 不得包含 tests/ 路径：\n${listing.stdout}`)
 })

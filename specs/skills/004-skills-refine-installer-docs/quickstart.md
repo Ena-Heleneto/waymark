@@ -75,9 +75,9 @@ node --test packages/skills/tests/distribution/vite-plugin-skill.test.mjs
 对照 [contracts/piped-installer.md](contracts/piped-installer.md) 核验 6 类端到端场景：
 
 1. **默认管道安装**：通过标准输入喂入安装脚本（`bash < install.sh`），成功将 `nuxt-conventions` 落盘到目标项目 `.agents/skills/`。
-2. **参数透传**：通过 `bash -s -- <version> --no-mount --hidden`（及乱序组合）透传参数，对应版本与选项均生效。
+2. **参数透传**：通过 `bash -s -- -v <version> --no-mount --hidden`（及 `--version <version>` / `--version=<version>` 与乱序组合）透传参数，对应版本与选项均生效。
 3. **帮助输出**：通过 `bash -s -- --help` 与 `bash -s -- -h` 输出清晰用法并以退出码 `0` 结束。
-4. **有效参数过滤**：透传未知选项（如 `-x`、`--unknown`）或多余位置参数时，被静默过滤忽略，不误判为版本号，不因多余参数报错。
+4. **有效参数过滤**：透传未知选项（如 `-x`、`--unknown`）、裸位置参数或缺值 `--version`/`-v` 时，均被静默过滤忽略并回退 `latest`，不误判版本号也不报错阻断。
 5. **同名覆盖升级**：目标 `.agents/skills/` 预置旧版同名 `nuxt-conventions` 与无关技能 `custom-local-skill`；重复执行安装后，同名技能更新为新版，`custom-local-skill` 完好保留。
 6. **截断流防护**：仅向 `bash` 喂入截断后的前半段脚本流，目标项目无任何文件改动。
 
@@ -94,9 +94,9 @@ node --test packages/skills/tests/distribution/vite-plugin-skill.test.mjs
 
 对照 [contracts/docs-package.md](contracts/docs-package.md) 核验：
 
-- `packages/skills/dist/docs/index.md` 来自重写后的 `packages/skills/README.md`，`__SKILLS_INSTALL_URL__` 已替换为同次构建的实际 HTTPS 安装地址且无占位符残留。
-- `packages/skills/dist/docs/coding/index.md` 与 `packages/skills/dist/docs/coding/{ts-conventions,nuxt-conventions,nuxt-ui-styling}.md` 动态生成；禁用集合/技能不生成；已启用但缺少 `README.md` 的项静默跳过且无告警日志。
-- 解压或列出 `packages/skills/dist/core/payload.gz`，确认 `skill/coding/{ts-conventions,nuxt-conventions,nuxt-ui-styling}/` 中均不含 `README.md`。
+- `packages/skills/dist/docs/` 动态递归输出 `packages/skills/docs/` 下的全部文档，`__SKILLS_INSTALL_URL__` 已替换为同次构建的实际 HTTPS 安装地址且无占位符残留。
+- `packages/skills/dist/docs/coding/...` 与 `packages/skills/dist/docs/coding/{ts-conventions,nuxt-conventions,nuxt-ui-styling,shell-conventions}/...` 按启用状态动态递归生成；禁用集合/技能不生成；已启用但缺少 `docs/` 或 `docs/` 为空的项静默跳过且无告警日志。
+- 解压或列出 `packages/skills/dist/core/payload.gz`，确认技能目录完整保留自身 `README.md` 且均不含 `docs/` 目录。
 
 ### 2. 跨 Spec 暂停与回流联调（衔接 `001-docs-site-framework`）
 

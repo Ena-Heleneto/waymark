@@ -20,6 +20,14 @@
 - Q: 每次对照测试结束后，保留供人工复核的原始产物（`baseline/`、`treatment/` 工作区快照、日志与对比报告）默认应存放在哪个位置？ → A: 默认归档在执行测试的包目录下（即 `dist/test/runs/<run-id>/`，并支持通过 `--out <dir>` 覆盖）；执行过程中的活工作区仍创建在仓库目录之外的隔离临时目录中以防止智能体向上遍历读到宿主仓库的 `.agents/skills/`，执行结束后再将原始产物、日志与报告归档至 `runs/<run-id>/`。
 - Q: 测试引擎以非交互方式通过 ACP 驱动智能体运行时，对于智能体发起的文件读写或命令执行权限请求，以及单组超时控制，应采用什么安全边界策略？ → A: 采用“工作区范围自动放行 + 超时兜底”策略：自动批准限定在当前隔离工作区内的文件读写与工具操作，拒绝工作区之外的写入请求；每组实验设置可配置超时上限（默认 180 秒），超时后强杀子进程防止残留并保留现场产物与错误日志。
 
+### Session 2026-12-11（承接 `004` 移交的构建插件优化与动态文档包构建）
+
+- 鉴于本规格已引入顶层构建引擎前置扫描注入重构（`Prerequisite Phase` `P001`–`P005`），经用户确认，将 `004-skills-refine-installer-docs` 中两项构建插件改造一并收口至本规格 `Prerequisite Phase` 统一实现，避免双规格并发修改同一套 Vite 构建管线：
+  1. **统一构建期 `.sh` 压缩后处理插件（`P006`）**：在 `generateBundle` 后置阶段统一压缩全部 `.sh` 产物并自动保留首行 shebang 与 `# foundry-*-interface: <n>` 协议头，移除各插件中散落的显式 `minifyShellScript` 调用。
+  2. **动态 MDC 文档包构建插件与技能 `docs/` 归档隔离（`P007`，承接原 `004/T023`、`004/T024`，完整契约见 `specs/skills/004-skills-refine-installer-docs/contracts/docs-package.md`）**：
+     - `vite-plugin-skill` 复制技能到 `dist/core/payload/skill/` 时，统一过滤排除技能目录下的 `tests/` 与 `docs/` 目录，同时**完整保留技能自身 `README.md`**（`dist/test/skills/` 洁净快照遵循相同口径：排除 `tests/` 与 `docs/`、保留技能 `README.md`）。
+     - `vite-plugin-docs` 删除 `guide.source.md` 与硬编码 `placeholderDocuments`，消费引擎前置扫描快照在 `development` / `production` / `release` 所有模式下执行完全一致的动态递归扫描（不固定文件名）：包级 `packages/skills/docs/`、已启用集合 `src/<dir>/docs/` 与已启用技能 `src/<dir>/<skill>/docs/`（缺失或空目录静默跳过且 0 告警，含软链接或输出路径冲突报错），替换全部 `.md` 中的 `__SKILLS_INSTALL_URL__` 并通过 `004/T022` 预置测试。
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - 两级测试目录扫描与独立可执行测试包构建 (`dist/test/`) (Priority: P1)
@@ -101,6 +109,8 @@
 - **FR-012**: 系统 MUST 支持并区分两类测试用例：触发类用例（使用中性真实业务提示词，不点名技能，检验自动触发与端到端生效）与规则类用例（显式指令加载目标技能，隔离检验规则正文执行效果）；并为 `coding` 集合下三个重构技能（`ts-conventions`、`nuxt-conventions`、`nuxt-ui-styling`）各提供至少 1 个触发类用例与 1 个规则类用例，按需提供集合级组合用例。
 - **FR-013**: 本规格的规划、开发、用例设计与实测验收全程 MUST 遵循“用户一步一步参与确认”的协作机制，每完成一个阶段即呈现产出与结果，经用户明确确认后再进入下一步。
 - **FR-014**: 在 `coding` 集合首批实测结果及原始产物经用户人工确认达标后，系统 MUST 汇总实测结论并回流至 `specs/skills/004-skills-refine-installer-docs` 的 `T017` M1 门禁节点，支持解除暂停并继续执行 `004` 后续里程碑。
+- **FR-015**: 在构建引擎重构前置阶段（`P006`），系统 MUST 提供统一的构建期 Shell 压缩后处理插件，在 `generateBundle` 后置阶段统一对全部 `.sh` 产物执行去注释与 AST 压缩并自动保留 shebang 与协议头注释，移除各子插件中重复的显式压缩调用。
+- **FR-016**: 在构建引擎重构前置阶段（`P007`，承接 `004` 原 `T023`/`T024`），系统 MUST 统一实现技能 `docs/` 目录的安装归档隔离（与 `FR-003` 的 `tests/` 隔离合并，同时完整保留技能自身 `README.md`）及 `vite-plugin-docs` 动态递归扫描重构（所有构建模式逻辑一致，不固定文档文件名，消费统一前置扫描快照，严格遵循 `specs/skills/004-skills-refine-installer-docs/contracts/docs-package.md` 契约并通过 `vite-plugin-skill.test.mjs` 中已预置的文档与隔离断言）。
 
 ### Key Entities
 

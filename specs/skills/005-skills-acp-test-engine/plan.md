@@ -34,7 +34,7 @@ _GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
 - **原则 I：ESLint 规则**（`.specify/memory/constitution.md`）
   - **Pre-Research Check**: PASS。所有新增或修改的 Spec Kit 文档、TS 构建插件、ESM 运行时脚本、测试文件与 `verify.mjs` 均受仓库统一 ESLint 覆盖，完成后即时运行 ESLint `--fix` 门禁（沙盒环境无 `pnpm` 时使用工作区 `./node_modules/.bin/eslint` 并如实留痕）。
-  - **Post-Design Check**: PASS。需在 `packages/skills/eslint.config.ts` 中仅对用例夹具目录 `src/**/tests/*/workspace/**` 增补忽略项（与既有 `tests/fixtures/**` 忽略理由一致，因夹具刻意保留违规示例或 Vue 模板），同时保持 `build/test/**`、`build/utils/scan-tests.ts`、`src/**/tests/*/verify.mjs` 与 `tests/distribution/*.test.mjs` 全部接受完整 ESLint 校验，不放宽任何有效源码规则。
+  - **Post-Design Check**: PASS。需在 `packages/skills/eslint.config.ts` 中仅对用例夹具目录 `src/**/tests/*/workspace/**` 增补忽略项（与既有 `tests/fixtures/**` 忽略理由一致，因夹具刻意保留违规示例或 Vue 模板），同时保持 `build/**`、`utils/**`、`src/**/tests/*/verify.ts` 与 `tests/distribution/*.test.mjs` 全部接受完整 ESLint 校验，不放宽任何有效源码规则。
 
 ## Project Structure
 
@@ -60,19 +60,33 @@ specs/skills/005-skills-acp-test-engine/
 
 ```text
 packages/skills/
-├── vite.config.ts                                   # [修改] 注册 vitePluginTest()
+├── vite.config.ts                                   # [修改] 置顶注册顶层 build/engine、并列注册 core/docs/test 与后置 minify-sh
 ├── eslint.config.ts                                 # [修改] 忽略 src/**/tests/*/workspace/** 夹具目录
-├── package.json                                     # [修改] 可选增加 test:acp / test:engine 脚本入口
+├── tsconfig.json                                    # [修改] include 增补 src/**/tests/*/verify.ts
+├── utils/
+│   ├── define-collection-handle.ts                  # [既有] 集合配置包装器
+│   ├── define-plugin-handle.ts                      # [新增/P001] 引擎子插件回调包装器
+│   └── define-handle-test.ts                        # [新增/P001] 测试用例校验回调包装器
 ├── build/
+│   ├── engine/                                      # [迁移/P003] 顶层统一构建引擎（configResolved 前置扫描注入 + applyToEnvironment 子插件挂载）
+│   │   ├── index.ts
+│   │   ├── install-script.ts
+│   │   ├── install.source.sh
+│   │   └── sub-plugins/
+│   │       └── vite-plugin-hidden-install/          # [迁移/P003] 改用 definePluginHandle 消费注入快照
 │   ├── core/
 │   │   └── vite-plugin-skill/
-│   │       └── index.ts                             # [修改] writeBundle 复制技能时排除 tests/ 目录
+│   │       └── index.ts                             # [修改/P004,P007,T007] 消费前置快照；writeBundle 复制技能时统一排除 tests/ 与 docs/ 并保留技能 README.md
+│   ├── docs/
+│   │   └── vite-plugin-docs/
+│   │       └── index.ts                             # [修改/P007] 承接 004 移交：删除 guide.source.md，消费注入快照按 enabled 动态递归扫描各级 docs/ 目录
 │   ├── utils/
-│   │   ├── scan-skills.ts                           # [复用] 现有集合与技能扫描
-│   │   └── scan-tests.ts                            # [新增] 两级 enabled tests/<case-name>/ 扫描与校验
+│   │   ├── use-source-scanner.ts                    # [新增/P002] 纯发现层组合式扫描器（集合、技能、三层 docs/、两级 tests/，替代旧 scan-skills.ts）
+│   │   ├── assert-source-security.ts                # [新增/P002] 纯安全校验层（目录名防穿越、递归禁软链接、大小写重名、docs/ 路径冲突）
+│   │   └── vite-plugin-minify-sh.ts                 # [新增/P006] 统一构建期 .sh 压缩去注释后处理插件（或置于 build/core/）
 │   └── test/
 │       └── vite-plugin-test/
-│           ├── index.ts                             # [新增] 构建 dist/test/ 插件（清单、技能快照、用例与运行时）
+│           ├── index.ts                             # [新增/T009] 构建 dist/test/ 插件（清单、洁净技能快照、用例与运行时，产出零依赖 verify.mjs）
 │           └── runtime/
 │               ├── run.mjs                          # [新增] 独立可执行 CLI 入口与编排器
 │               ├── acp-client.mjs                   # [新增] 标准 ACP v1 NDJSON 客户端（权限守卫与超时终止）
@@ -81,7 +95,7 @@ packages/skills/
 ├── src/
 │   └── coding/
 │       ├── tests/
-│       │   └── combo-nuxt-feature/                  # [新增] 集合级组合用例（case.json, prompt.txt, workspace/, verify.mjs）
+│       │   └── combo-nuxt-feature/                  # [新增] 集合级组合用例（case.json, prompt.txt, workspace/, verify.ts）
 │       ├── ts-conventions/
 │       │   └── tests/
 │       │       ├── rule-comments-and-wrapper/       # [新增] 规则类用例

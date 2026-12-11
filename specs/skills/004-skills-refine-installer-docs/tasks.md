@@ -55,7 +55,7 @@ description: "技能规范重构、一键安装与动态文档包构建实现任
 
 ## Phase 3: User Story 1 - 里程碑 M1：按领域重构并规范化 `coding` 集合技能，修复注释规则失效 (Priority: P1) 🎯 MVP
 
-**Goal**: 保留 `coding` 作为统一的编码与技术栈规范大类集合，在其下按三层高内聚领域交付 `ts-conventions`（语言与代码组织，7 份规则）、`nuxt-conventions`（Nuxt/Vue 应用逻辑，2 份规则）与 `nuxt-ui-styling`（UI 样式体系，5 份规则），严格遵循 `agentskills.io` 官方开放规范；移除 `frontend` 集合与 `coding/business-node-delivery`、`coding/document-changed-symbols`，尽早验收发版解除下游仓库阻塞。
+**Goal**: 保留 `coding` 作为统一的编码与技术栈规范大类集合，在其下按高内聚领域交付 `ts-conventions`（语言与代码组织，初版 7 份规则；2026-12-11 增量扩展至 11 份规则）、`nuxt-conventions`（Nuxt/Vue 应用逻辑，2 份规则）、`nuxt-ui-styling`（UI 样式体系，5 份规则）及后续新增的 `shell-conventions`（3 份规则，合计 21 份规则），严格遵循 `agentskills.io` 官方开放规范；移除 `frontend` 集合与 `coding/business-node-delivery`、`coding/document-changed-symbols`，尽早验收发版解除下游仓库阻塞。
 
 **Independent Test**: 独立执行 `packages/skills` 构建、类型检查、ESLint、分发测试与 `ts-conventions` 7 类样例代码审查；核对三项技能元数据合规率 100%、入口链接完整率 100%、已移除 `frontend` 集合及废弃技能残留引用为 0、业务代码注释及组织违规项为 0（见 `quickstart.md` M1 节）。
 
@@ -73,9 +73,11 @@ description: "技能规范重构、一键安装与动态文档包构建实现任
 - [x] T014 [US1] 更新 `packages/skills/src/coding/collection.config.ts`（`publish: true`，启用 `ts-conventions`、`nuxt-conventions`、`nuxt-ui-styling`），并彻底移除 `packages/skills/src/frontend/`、`packages/skills/src/coding/business-node-delivery/` 与 `packages/skills/src/coding/document-changed-symbols/`
 - [ ] T015 [US1] [SKIPPED] 更新根目录 `AGENTS.md` 中的技能名称与规则引用为 `ts-conventions`、`nuxt-conventions`、`nuxt-ui-styling`，核对并更新 `package.json` 的 `skills:link` 源路径指向 `packages/skills/src`，同步更新本地 `.agents/skills/` 副本（已按用户指示清空 `AGENTS.md` 留待后续处理，本任务跳过）
 - [x] T016 [US1] 同步更新受旧集合/旧技能移除影响的测试文件：`packages/skills/tests/distribution/vite-plugin-skill.test.mjs`、`packages/skills/tests/distribution/entry-discovery.test.mjs`、`packages/skills/tests/distribution/mvu-c.mjs` 与 `packages/skills/tests/distribution/collections.test.mjs`，确保所有有效断言接到 `coding` 新技能或独立夹具（不删断言求绿），并在 `vite-plugin-skill.test.mjs` 新增对 `ts-conventions`、`nuxt-conventions`、`nuxt-ui-styling` 的专项规范断言（仅含 `agentskills.io` 标准顶层字段、无 `destructive`、`name` 与目录名一致、全部 14 份规则链接有效）
-- [ ] T017 [US1] 执行里程碑 M1 独立验收与门禁核验：运行 `packages/skills` 构建、类型检查、ESLint、分发测试与 Python 测试，按 `quickstart.md` 核验 `SC-001` 与 `SC-002`（逐项覆盖普通函数、组合式函数、类、Vue `<script setup>`、类型定义、包装器文件与测试文件 7 类样例的注释与组织规则审查），向用户呈现验收证据（⏸️ 已暂停，等待独立规格 `specs/skills/005-skills-acp-test-engine` 完成对照组实测验证后回流放行）
+- [x] T017 [US1] 执行里程碑 M1 独立验收与门禁核验：运行 `packages/skills` 构建、类型检查、ESLint、分发测试与 Python 测试，按 `quickstart.md` 核验 `SC-001` 与 `SC-002`（逐项覆盖普通函数、组合式函数、类、Vue `<script setup>`、类型定义、包装器文件与测试文件 7 类样例的注释与组织规则审查），向用户呈现验收证据（✅ 经用户确认放行；`SC-002` 实测对照组验证由独立规格 `specs/skills/005-skills-acp-test-engine` 同步并行承载）
+- [x] T017a [US1] （2026-12-11 增量修订）结合 `005` 包装器实践细化并去重 `packages/skills/src/coding/ts-conventions/`：(1) `functions-and-types.md` / `format-and-prohibitions.md` / `vue-script-setup.md` 明确 `interface` 与内联对象参数采用简短标题 + `@property`/`@param` 嵌套路径全量覆盖；(2) `wrapper-file-purity.md` 增补包装器声明模块最小导出、外部零私有运行时声明与单导出文件同构整体类型 + 适度抽象（引用 ≥ 2 次或自递归才提取最小私有子类型）；(3) 新增 `references/structure/prefer-type-inference.md` 与 `references/structure/inline-object-type-layout.md`，同步更新 `SKILL.md`、`.agents/skills/ts-conventions/` 与 `packages/skills/tests/distribution/vite-plugin-skill.test.mjs`（规则数断言由 `7/14` 更新为 `9/16` 并通过验证）
+- [x] T017b [US1] （2026-12-11 增量修订）结合 `005` 统一扫描器（`use-source-scanner.ts`）实践继续完善 `packages/skills/src/coding/ts-conventions/`：(1) 修复 `wrapper-file-purity.md` 覆盖全部单一主导出文件（`export default` 与单一具名 `export function`，≥ 2 导出模块豁免）并对齐 `format-and-prohibitions.md` / `composables-and-wrappers.md` 对单主导出体内平铺辅助函数的注释归属；(2) 新增 `references/structure/avoid-single-use-helpers.md`（克制函数拆分与禁止一次性微小辅助函数）与 `references/structure/compact-object-literal.md`（组合式函数返回对象与扁平对象字面量单行紧凑写法），同步更新 `SKILL.md`、`.agents/skills/ts-conventions/` 与 `vite-plugin-skill.test.mjs`（`ts-conventions` 规则数更新为 `11`，`coding` 四项技能总计 `21` 并通过验证）
 
-**🛑 里程碑 M1 放行门禁**: User Story 1（MVP）独立验收完毕。**必须获得用户明确确认 M1 通过后，才可进入 Phase 4（里程碑 M2）**。
+**✅ 里程碑 M1 放行门禁（已完成）**: User Story 1（MVP）已获用户明确确认完成并放行，正式解锁 Phase 4（里程碑 M2）。
 
 ---
 
@@ -87,40 +89,40 @@ description: "技能规范重构、一键安装与动态文档包构建实现任
 
 ### Tests for User Story 2
 
-- [ ] T018 [US2] 新建一键管道安装自动化测试 `packages/skills/tests/distribution/piped-installer.test.mjs`，覆盖 `contracts/piped-installer.md` 全部 6 类场景（默认管道安装、参数乱序透传、`--help`/`-h` 退出 0、未知 `-*`/`--*` 与多余位置参数静默过滤、校验后同名覆盖且保留无关技能、截断脚本文本流零写入），确认在脚本改造前测试失败
+- [x] T018 [US2] 新建一键管道安装自动化测试 `packages/skills/tests/distribution/piped-installer.test.mjs`，覆盖 `contracts/piped-installer.md` 全部 6 类场景（默认管道安装、参数乱序透传、`--help`/`-h` 退出 0、未知 `-*`/`--*` 与多余位置参数静默过滤、校验后同名覆盖且保留无关技能、截断脚本文本流零写入），确认在脚本改造前测试失败
 
 ### Implementation for User Story 2
 
-- [ ] T019 [US2] 重构 `packages/skills/build/core/vite-plugin-curl/install.source.sh`：将整份脚本封装于 `main() { ... }; main "$@"`；参数列表任意位置出现 `--help` 或 `-h` 时优先打印用法并立即退出 `0`；其余参数按需过滤解析（识别 `--no-mount`、`--hidden` 及首个非空非 `-` 位置参数作版本标识，静默忽略其余未知 `-*`/`--*` 与多余位置参数）；在下载、SHA-256 校验与解压全部成功后对已存在同名 `.agents/skills/<name>` 执行 `rm -rf` 再 `cp -R` 覆盖更新，保留其他无关技能目录且不增加环境变量兜底
-- [ ] T020 [US2] 核验 `packages/skills/build/core/vite-plugin-curl/index.ts` 与 `packages/skills/build/utils/minify-shell-script.ts` 对新版 `install.source.sh` 的压缩输出，并同步更新 `packages/skills/tests/distribution/vite-plugin-skill.test.mjs` 中 `core/install.sh` 压缩与 `bash -n` 语法断言
-- [ ] T021 [US2] 执行里程碑 M2 独立验收与门禁核验：运行 `packages/skills` 构建、`bash -n packages/skills/dist/core/install.sh`、`piped-installer.test.mjs`、`vite-plugin-skill.test.mjs` 与 ESLint，核对 `SC-003` 并向用户呈现验收证据（注：对外安装文档示例随 M3 `T025` 重写 `packages/skills/README.md` 统一切换为一键管道命令）
+- [x] T019 [US2] 重构 `packages/skills/build/core/vite-plugin-curl/install.source.sh`：按 `shell-conventions` 将整份脚本拆分为逻辑分块与顶层具名函数，末尾由 `main()` 串联、末行仅调用 `main "$@"`；通过单一 `option_specs` 参数表统一驱动帮助输出与具名选项解析（任意位置命中 `--help`/`-h` 优先打印用法并退出 `0`；识别 `--version <ver>`/`-v <ver>`/`--version=<ver>`、`--no-mount`、`--hidden`，缺值或未注册选项与裸位置参数静默忽略并回退 `latest`）；在下载、SHA-256 校验与解压全部成功后对已存在同名 `.agents/skills/<name>` 执行 `rm -rf` 再 `cp -R` 覆盖更新，保留其他无关技能目录且不增加环境变量兜底
+- [x] T020 [US2] 核验 `packages/skills/build/core/vite-plugin-curl/index.ts` 与 `packages/skills/build/utils/minify-shell-script.ts` 对新版 `install.source.sh` 的压缩输出，并同步更新 `packages/skills/tests/distribution/vite-plugin-skill.test.mjs` 中 `core/install.sh` 压缩与 `bash -n` 语法断言
+- [x] T021 [US2] 执行里程碑 M2 独立验收与门禁核验：运行 `packages/skills` 构建、`bash -n packages/skills/dist/core/install.sh`、`piped-installer.test.mjs`、`vite-plugin-skill.test.mjs` 与 ESLint，核对 `SC-003` 并向用户呈现验收证据（注：对外安装文档示例随 M3 `T025` 重写 `packages/skills/README.md` 统一切换为一键管道命令；已由用户手动验收并通过）
 
-**🛑 里程碑 M2 放行门禁**: User Story 2 独立验收完毕。**必须获得用户明确确认 M2 通过后，才可进入 Phase 5（里程碑 M3）**。
+**✅ 里程碑 M2 放行门禁（已完成）**: User Story 2 已获用户明确确认通过并放行，正式解锁 Phase 5（里程碑 M3）。
 
 ---
 
-## Phase 5: User Story 3 - 里程碑 M3：按启用范围动态构建树形 MDC 文档包并衔接文档站 (Priority: P3)
+## Phase 5: User Story 3 - 里程碑 M3：按启用范围动态扫描 `docs/` 构建树形 MDC 文档包并衔接文档站 (Priority: P3)
 
-**Goal**: 废弃临时指南 `guide.source.md`，用 MDC 语法重写 `packages/skills/README.md` 作为 `/skills` 首屏，重构 `vite-plugin-docs` 按当前模式 `enabled` 动态扫描集合与技能 `README.md` 生成树形 `dist/docs/`（缺失静默跳过），安装归档排除技能根 `README.md`，并在触及站点消费端节点时暂停衔接 `specs/docs/001-docs-site-framework` 后回流完成联调验收。
+**Goal**: 废弃临时指南 `guide.source.md` 与硬编码 `placeholderDocuments`，将面向文档站的 MDC 源文件统一存放于包级 `packages/skills/docs/`、集合级 `src/<dir>/docs/` 与技能级 `src/<dir>/<skill>/docs/`（不固定文件名，动态递归扫描输出至 `dist/docs/`，缺失或空目录静默跳过，各构建模式逻辑一致）；安装归档仅排除技能目录下的 `docs/` 目录并完整保留技能自身 `README.md`，在触及站点消费端节点时暂停衔接 `specs/docs/001-docs-site-framework` 后回流完成联调验收。
 
-**Independent Test**: 执行 `@foundry/skills` 构建与分发测试，验证 `dist/docs/` 树形产物、首屏地址替换、缺失 `README.md` 静默跳过无告警、`core/payload.gz` 不含技能 `README.md`；在完成 `001-docs-site-framework` 站点侧需求后，联调验证 `apps/docs` 页面与 MDC 组件渲染（见 `quickstart.md` M3 节）。
+**Independent Test**: 执行 `@foundry/skills` 构建与分发测试，验证 `dist/docs/` 树形动态递归产物、占位符替换、缺失/空 `docs/` 静默跳过无告警、`core/payload.gz` 排除技能 `docs/` 且保留技能 `README.md`；在完成 `001-docs-site-framework` 站点侧需求后，联调验证 `apps/docs` 页面与 MDC 组件渲染（见 `quickstart.md` M3 节）。
 
 ### Tests for User Story 3
 
-- [ ] T022 [US3] 更新 `packages/skills/tests/distribution/vite-plugin-skill.test.mjs` 中的文档构建与归档断言：验证 `docs/index.md` 来自 `packages/skills/README.md` 且已替换 `__SKILLS_INSTALL_URL__`、缺少占位符时构建报错、按 `enabled` 动态生成 `docs/<packageName>/index.md` 与 `docs/<packageName>/<skill>.md`、未启用项不输出、已启用但缺 `README.md` 静默跳过且无告警日志、技能目录根 `README.md` 不进入 `core/payload/skill/` 与 `core/payload.gz`
+- [x] T022 [US3] 更新 `packages/skills/tests/distribution/vite-plugin-skill.test.mjs` 中的文档构建与归档断言：验证 `dist/docs/` 动态递归扫描包级 `docs/`（不固定文件名）且已替换 `__SKILLS_INSTALL_URL__`、包级 `docs/` 缺少占位符时构建报错、按 `enabled` 动态递归输出 `docs/<packageName>/<rel>` 与 `docs/<packageName>/<skill>/<rel>`、未启用项不输出、已启用但缺 `docs/` 或 `docs/` 为空静默跳过且无告警日志、技能目录 `docs/` 不进入 `core/payload/skill/` 与 `core/payload.gz` 且技能自身 `README.md` 完整保留
 
 ### Implementation for User Story 3
 
-- [ ] T023 [US3] 更新 `packages/skills/build/core/vite-plugin-skill/index.ts`：在 `writeBundle` 复制技能目录至 `core/payload/skill/` 时通过复制过滤器排除技能根目录的 `README.md`；在 `release` 模式不再静态原样复制根 `README.md` 至 `docs/README.md`（保留 `LICENSE`、`NOTICE`、`skills.tsv`），改由排在 `vite-plugin-curl` 之后的 `vite-plugin-docs` 统一负责含地址替换的 `docs/index.md` 与 `release` 模式 `docs/README.md` 输出
-- [ ] T024 [US3] 重构 `packages/skills/build/docs/vite-plugin-docs/index.ts` 并删除临时文件 `packages/skills/build/docs/vite-plugin-docs/guide.source.md`：移除 `placeholderDocuments`，读取 `packages/skills/README.md` 校验 `__SKILLS_INSTALL_URL__` 存在并替换为同次 `core/download-base.txt` 提供的 HTTPS 安装地址后输出 `docs/index.md`（在 `release` 模式下同步输出已完成替换的 `docs/README.md`）；复用 `scanCollections(mode, ...)` 与 `scanSkills(mode, ...)` 按当前构建模式 `enabled` 动态扫描 `README.md` 输出树形 `docs/<packageName>/index.md` 与 `docs/<packageName>/<skill>.md`（缺失静默跳过，不报错、不输出告警）
-- [ ] T025 [P] [US3] 使用 MDC 语法重写 `packages/skills/README.md`（含 YAML frontmatter `title` 与 `description`、`__SKILLS_INSTALL_URL__` 占位符及最新一键管道安装命令与参数说明，优先直接复用 Nuxt UI 现有组件）
-- [ ] T026 [P] [US3] 编写集合级 MDC 文档 `packages/skills/src/coding/README.md`（含 YAML frontmatter `title` 与集合概览，优先复用 Nuxt UI 现有组件）
-- [ ] T027 [P] [US3] 编写三项技能级 MDC 文档 `packages/skills/src/coding/ts-conventions/README.md`、`packages/skills/src/coding/nuxt-conventions/README.md` 与 `packages/skills/src/coding/nuxt-ui-styling/README.md`（含 YAML frontmatter `title`、适用范围、规则索引与使用方式，优先复用 Nuxt UI 现有组件，并明确列出需在 `apps/docs` 中同步补充的缺失 MDC 组件清单）
-- [ ] T028 [US3] 执行 M3 生产端验证（运行 `@foundry/skills` build、check-types、lint 与 `vite-plugin-skill.test.mjs`，核验 `dist/docs/` 树形结构、`core/payload.gz` 隔离与 `SC-004`），确认通过后**暂停本规格**并向用户汇报跨 Spec 移交清单，切换至 `specs/docs/001-docs-site-framework` 完成站点侧 Phase 5/Phase 7、Nuxt UI 组件复用与缺失 MDC 组件同步开发及旧 US5/FR-010 契约同步
+- [ ] T023 [US3] [MOVED → `005/P007`] ~~更新 `packages/skills/build/core/vite-plugin-skill/index.ts`：在 `writeBundle` 复制技能目录至 `core/payload/skill/` 时排除技能 `docs/` 目录并保留技能自身 `README.md`~~（**已移交至 `specs/skills/005-skills-acp-test-engine/tasks.md` 的 `P007`**，与 005 的构建引擎重构及 `T007` 过滤 `tests/` 合并统一实施）
+- [ ] T024 [US3] [MOVED → `005/P007`] ~~重构 `packages/skills/build/docs/vite-plugin-docs/index.ts` 并删除临时文件 `guide.source.md` 与 `placeholderDocuments`，按 `enabled` 动态递归扫描各级 `docs/` 目录并替换 `__SKILLS_INSTALL_URL__`~~（**已移交至 `specs/skills/005-skills-acp-test-engine/tasks.md` 的 `P007`**，直接复用 005 引擎前置扫描快照统一实现）
+- [ ] T025 [P] [US3] 编写包级 MDC 首屏文档 `packages/skills/docs/index.md`（含 YAML frontmatter `title` 与 `description`、`__SKILLS_INSTALL_URL__` 占位符及最新一键管道安装命令与参数说明，优先直接复用 Nuxt UI 现有组件）
+- [ ] T026 [P] [US3] 编写集合级 MDC 文档 `packages/skills/src/coding/docs/index.md`（含 YAML frontmatter `title` 与集合概览，优先复用 Nuxt UI 现有组件）
+- [ ] T027 [P] [US3] 编写四项技能级 MDC 文档 `packages/skills/src/coding/ts-conventions/docs/index.md`、`packages/skills/src/coding/nuxt-conventions/docs/index.md`、`packages/skills/src/coding/nuxt-ui-styling/docs/index.md` 与 `packages/skills/src/coding/shell-conventions/docs/index.md`（含 YAML frontmatter `title`、适用范围、规则索引与使用方式，优先复用 Nuxt UI 现有组件，并明确列出需在 `apps/docs` 中同步补充的缺失 MDC 组件清单）
+- [ ] T028 [US3] 执行 M3 生产端验证（运行 `@foundry/skills` build、check-types、lint 与 `vite-plugin-skill.test.mjs`，核验 `dist/docs/` 树形动态结构、`core/payload.gz` 排除 `docs/` 且保留 `README.md` 与 `SC-004`），确认通过后**暂停本规格**并向用户汇报跨 Spec 移交清单，切换至 `specs/docs/001-docs-site-framework` 完成站点侧 Phase 5/Phase 7、Nuxt UI 组件复用与缺失 MDC 组件同步开发及旧 US5/FR-010 契约同步
 
 **⏸️ 跨 Spec 暂停门禁**: 必须先解决 `specs/docs/001-docs-site-framework` 中相关的技能文档站与 MDC 组件需求，经用户确认后再恢复执行 T029。
 
-- [ ] T029 [US3] 回流本规格执行跨包端到端联调：重新构建 `@foundry/skills` 并运行 `apps/docs` 构建与页面核验（`/skills`、`/skills/coding`、`/skills/coding/ts-conventions`、`/skills/coding/nuxt-conventions`、`/skills/coding/nuxt-ui-styling`、MDC 组件渲染及未知地址 404），完成里程碑 M3 最终验收并向用户呈现结果
+- [ ] T029 [US3] 回流本规格执行跨包端到端联调：重新构建 `@foundry/skills` 并运行 `apps/docs` 构建与页面核验（`/skills`、`/skills/coding`、`/skills/coding/ts-conventions`、`/skills/coding/nuxt-conventions`、`/skills/coding/nuxt-ui-styling`、`/skills/coding/shell-conventions`、MDC 组件渲染及未知地址 404），完成里程碑 M3 最终验收并向用户呈现结果
 
 **🛑 里程碑 M3 放行门禁**: User Story 3 端到端验收完毕。**获得用户明确确认 M3 通过后，进入 Phase 6 收口**。
 

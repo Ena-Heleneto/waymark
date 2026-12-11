@@ -16,7 +16,7 @@
 | `packageName` | `^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$`     | 集合稳定标识，用于文档包路径与安装归档路径                                 |
 | `enabled`     | `boolean \| ((mode) => boolean)`        | 当前 Vite 构建模式（`development` / `release` / `production`）下的启用状态 |
 | `skill`       | `Record<string, CollectionSkillOption>` | 集合下声明的技能列表与各自启用开关                                         |
-| `readmePath`  | 可选文件路径                            | `packages/skills/src/<dir>/README.md`；不存在时文档构建静默跳过            |
+| `docsDir`     | 可选目录路径                            | `packages/skills/src/<dir>/docs/`；不存在或为空时文档构建静默跳过          |
 
 **校验规则**：
 
@@ -25,14 +25,14 @@
 
 ### 1.2 领域路由技能（Domain Hub Skill：`ts-conventions` / `nuxt-conventions` / `nuxt-ui-styling`）
 
-| 字段                | 类型 / 约束                                                               | 说明                                                                                                                     |
-| ------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `name`              | `ts-conventions` / `nuxt-conventions` / `nuxt-ui-styling`（与目录名一致） | 唯一技能标识符，遵循 `agentskills.io` 命名约束                                                                           |
-| `description`       | 非空字符串（<= 1024 字符）                                                | 供编码助手启动时发现与触发路由的核心描述                                                                                 |
-| `frontmatterFields` | 仅限标准顶层字段（`name`、`description` 等）                              | 严禁包含非标准顶层字段（如 `destructive`）                                                                               |
-| `entryFile`         | `SKILL.md`                                                                | 薄入口文件，仅负责总纲与按场景路由至 `references/<topic>/<rule>.md`                                                      |
-| `ruleFiles`         | `references/<topic>/*.md` 集合                                            | 遵循 `agentskills.io` 标准目录（`references/`、`scripts/`、`assets/`，模板归 `assets/`，按需创建），规则按主题子目录拆分 |
-| `docReadme`         | 可选 `README.md`                                                          | 面向文档站的 MDC 说明文件；仅进入 `dist/docs/`，排除于安装归档之外                                                       |
+| 字段                | 类型 / 约束                                                               | 说明                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `name`              | `ts-conventions` / `nuxt-conventions` / `nuxt-ui-styling`（与目录名一致） | 唯一技能标识符，遵循 `agentskills.io` 命名约束                                                                                    |
+| `description`       | 非空字符串（<= 1024 字符）                                                | 供编码助手启动时发现与触发路由的核心描述                                                                                          |
+| `frontmatterFields` | 仅限标准顶层字段（`name`、`description` 等）                              | 严禁包含非标准顶层字段（如 `destructive`）                                                                                        |
+| `entryFile`         | `SKILL.md`                                                                | 薄入口文件，仅负责总纲与按场景路由至 `references/<topic>/<rule>.md`                                                               |
+| `ruleFiles`         | `references/<topic>/*.md` 集合                                            | 遵循 `agentskills.io` 标准目录（`references/`、`scripts/`、`assets/`，模板归 `assets/`，按需创建），规则按主题子目录拆分          |
+| `docsDir`           | 可选 `docs/` 目录                                                         | 面向文档站的 MDC 文档目录（不固定文件名，递归扫描）；仅进入 `dist/docs/`，排除于安装归档之外；技能自身 `README.md` 保留于安装归档 |
 
 **校验规则**：
 
@@ -63,22 +63,22 @@
 
 ### 1.4 一键安装请求与目标状态（Piped Install Request）
 
-| 字段               | 类型 / 默认值                        | 解析规则                                                                 |
-| ------------------ | ------------------------------------ | ------------------------------------------------------------------------ |
-| `showHelp`         | `boolean`（默认 `false`）            | 命中 `--help` 或 `-h` 时置 `true`，输出用法并退出 `0`                    |
-| `requestedVersion` | `string`（默认 `latest`）            | 取首个非空且不以 `-` 开头的参数；多余位置参数忽略                        |
-| `autoMount`        | `boolean`（默认 `true`）             | 命中 `--no-mount` 时置 `false`                                           |
-| `hidden`           | `boolean`（默认 `false`）            | 命中 `--hidden` 时置 `true`                                              |
-| `ignoredArgs`      | 其余未知 `-*` / `--*` 与多余位置参数 | 静默过滤忽略，不报错、不当作版本号                                       |
-| `overwritePolicy`  | 固定为同名覆盖                       | 校验通过后，仅覆盖归档中同名的 `.agents/skills/<name>`，保留其他无关技能 |
+| 字段               | 类型 / 默认值                           | 解析规则                                                                                  |
+| ------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `showHelp`         | `boolean`（默认 `false`）               | 命中 `--help` 或 `-h` 时置 `true`，输出用法并退出 `0`                                     |
+| `requestedVersion` | `string`（默认 `latest`）               | 通过 `--version <ver>` / `-v <ver>` / `--version=<ver>` 解析；缺值时静默忽略回退 `latest` |
+| `autoMount`        | `boolean`（默认 `true`）                | 命中 `--no-mount` 时置 `false`                                                            |
+| `hidden`           | `boolean`（默认 `false`）               | 命中 `--hidden` 时置 `true`                                                               |
+| `ignoredArgs`      | 其余未知 `-*` / `--*`、空串与裸位置参数 | 静默过滤忽略，不报错、不当作版本号                                                        |
+| `overwritePolicy`  | 固定为同名覆盖                          | 校验通过后，仅覆盖归档中同名的 `.agents/skills/<name>`，保留其他无关技能                  |
 
 ### 1.5 树形技能文档包（Skills Docs Package）
 
-| 节点层级         | 源文件                                        | 构建输出路径                         | 文档站路由                      | 缺失处理                                            |
-| ---------------- | --------------------------------------------- | ------------------------------------ | ------------------------------- | --------------------------------------------------- |
-| 根节点（首屏）   | `packages/skills/README.md`                   | `dist/docs/index.md`                 | `/skills`                       | 必须存在且含 `__SKILLS_INSTALL_URL__`，否则构建失败 |
-| 一级节点（集合） | `packages/skills/src/<dir>/README.md`         | `dist/docs/<packageName>/index.md`   | `/skills/<packageName>`         | 仅扫已启用集合；缺文件静默跳过                      |
-| 二级节点（技能） | `packages/skills/src/<dir>/<skill>/README.md` | `dist/docs/<packageName>/<skill>.md` | `/skills/<packageName>/<skill>` | 仅扫已启用技能；缺文件静默跳过                      |
+| 节点层级         | 源目录（递归动态扫描，不固定文件名）           | 构建输出路径                            | 文档站路由映射                            | 缺失处理                                                                    |
+| ---------------- | ---------------------------------------------- | --------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
+| 根节点（包级）   | `packages/skills/docs/<rel>`                   | `dist/docs/<rel>`                       | `/skills`（`index.md`）及 `/skills/<rel>` | 目录必须存在且至少含 1 份带 `__SKILLS_INSTALL_URL__` 的 `.md`，否则构建失败 |
+| 一级节点（集合） | `packages/skills/src/<dir>/docs/<rel>`         | `dist/docs/<packageName>/<rel>`         | `/skills/<packageName>` 及子页            | 仅扫已启用集合；缺目录或为空静默跳过                                        |
+| 二级节点（技能） | `packages/skills/src/<dir>/<skill>/docs/<rel>` | `dist/docs/<packageName>/<skill>/<rel>` | `/skills/<packageName>/<skill>` 及子页    | 仅扫已启用技能；缺目录或为空静默跳过                                        |
 
 ---
 

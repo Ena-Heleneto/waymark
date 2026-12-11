@@ -10,8 +10,8 @@
    - `ref`、`reactive`、`computed`、常量与变量；
    - `defineProps`、`defineEmits`、`defineModel` 赋值的顶层声明；
    - 顶层函数、事件处理函数与异步动作函数；
-   - 顶层局部 `interface`、`type`、`enum`（内部成员不写注释，语义收拢到上方）。
-2. **函数体与对象内部不写注释**：顶层事件处理函数与辅助函数的函数体内部，以及配置对象字面量内部，均不写 `//`、`/* */` 行注释或局部变量注释。
+   - 顶层局部 `interface`、`type`、`enum`（遵循 `functions-and-types.md`，内部成员不写注释，`interface` 与对象字面量形态 `type` 使用简短标题 + `@property` 说明）。
+2. **函数体与对象内部不写注释**：顶层函数体与配置对象字面量内部均保持零注释。
 3. **纯对象形态宏调用不写注释**：未赋值给顶层变量、仅传纯配置对象的宏调用（如 `definePageMeta({ layout: 'default' })`）不写注释。
 
 ## 正误对照示例

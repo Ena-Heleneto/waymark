@@ -8,6 +8,7 @@ export default defineCollectionHandle({
   skill: {
     'nuxt-conventions': { enabled: true },
     'nuxt-ui-styling': { enabled: true },
+    'shell-conventions': { enabled: true },
     'ts-conventions': { enabled: true },
   },
 })

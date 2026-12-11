@@ -5,37 +5,34 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
 /**
- * 限定集合及技能名称为单个目录名，避免配置改变输出位置。
+ * 限定集合、技能及测试用例名称为单个目录名，避免配置改变输出位置。
  *
- * @param name 配置声明的名称。
- * @param label 用于定位配置字段的说明。
- * @throws 名称为空、包含路径或驱动器前缀时直接报错。
+ * @param name - 配置或目录声明的名称。
+ * @param label - 用于定位配置字段或目录来源的说明。
+ * @throws 名称为空、包含路径分隔符、空字节或驱动器前缀时直接报错。
  */
-function assertDirectoryName(name: unknown, label: string): asserts name is string {
+export function assertDirectoryName(name: unknown, label: string): asserts name is string {
   if (typeof name !== 'string' || !name || name === '.' || name === '..' || /[/\\]/.test(name) || name.includes('\0') || /^[a-z]:/i.test(name))
     throw new Error(`${label} 必须是单个目录名：${JSON.stringify(name)}`)
 }
 
 /**
- * 递归检查实际交付的技能，不允许正文或附件包含软链接。
+ * 递归检查目录或文件及其子项，禁止任何路径包含软链接。
  *
- * @param path 技能目录、正文或附件的实际路径。
+ * 使用 `lstatSync` 保留软链接本身类型（含断链），按字典序遍历以稳定定位首个违规路径。
+ *
+ * @param path - 待检查的目录或文件实际路径。
+ * @param label - 报错文案中的资源类型前缀，默认 `'技能源'`。
  * @throws 遇到软链接时携带其路径终止扫描，不跟随链接。
  */
-function assertSkillFiles(path: string): void {
-  /**
-   * lstat 保留链接本身的身份，包括目标已不存在的链接。
-   */
+export function assertNoSymlinks(path: string, label = '技能源') {
   const stats = lstatSync(path)
   if (stats.isSymbolicLink())
-    throw new Error(`技能源不能包含软链接：${path}`)
+    throw new Error(`${label}不能包含软链接：${path}`)
   if (stats.isDirectory()) {
-    /**
-     * 按名称检查目录内容，稳定定位首个不允许交付的路径。
-     */
     const names = readdirSync(path).sort()
     for (const name of names)
-      assertSkillFiles(join(path, name))
+      assertNoSymlinks(join(path, name), label)
   }
 }
 
@@ -174,7 +171,7 @@ export async function scanSkills(
           return []
 
         assertDirectoryName(packageName, `${directory}/collection.config.ts 的 packageName`)
-        assertSkillFiles(source)
+        assertNoSymlinks(source)
         return [{
           collection: packageName,
           name,
