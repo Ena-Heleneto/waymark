@@ -1,0 +1,26 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "pnpm",
+      "args": ["dlx", "@modelcontextprotocol/server-filesystem", "/tmp"],
+      "cwd": "/tmp"
+    },
+    "nuxt-ui": {
+      "serverUrl": "https://ui.nuxt.com/mcp"
+    },
+    "nuxt": {
+      "serverUrl": "https://nuxt.com/mcp"
+    },
+    "context7": {
+      "command": "pnpm",
+      "args": ["dlx", "@upstash/context7-mcp"]
+    },
+    "playwright": {
+      "command": "pnpm",
+      "args": ["dlx", "@playwright/mcp@latest"]
+    },
+    "figma": {
+      "serverUrl": "https://mcp.figma.com/mcp"
+    }
+  }
+}

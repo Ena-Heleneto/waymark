@@ -1,9 +1,0 @@
-{
-  "fields": [
-    {
-      "key": "city",
-      "labelKey": "addressTemplate.cityTown.label",
-      "placeholderKey": "addressTemplate.cityTown.placeholder"
-    }
-  ]
-}

@@ -9,3 +9,4 @@ allowBuilds:
   protobufjs: false
 catalog:
   '@deepseek-harness-tui/dsh-tui': 0.20.2
+  '@zaimokuza/dsh-acp-adapter': 0.2.2-rc.5.7

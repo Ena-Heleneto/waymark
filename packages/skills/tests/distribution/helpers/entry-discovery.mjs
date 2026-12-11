@@ -170,7 +170,7 @@ export function runEntryCandidate(options) {
   const sources = [
     { root: options.incrementRoot, name: 'task-increment' },
     { root: options.preparationRoot, name: 'implementation-preparation' },
-    { root: options.codingRoot, name: 'business-node-delivery' },
+    { root: options.codingRoot, name: 'ts-conventions' },
   ]
   /**
    * 所有来源检查必须早于第一次变更性官方调用。
