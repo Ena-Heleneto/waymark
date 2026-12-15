@@ -17,8 +17,7 @@
     "dev": "pnpm dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
-    "check-types": "turbo run check-types",
-    "postinstall": "pnpm prepare:workspace"
+    "check-types": "turbo run check-types"
   },
   "devDependencies": {
     "@deepseek-ai/cordis-plugin-group": "catalog:",
