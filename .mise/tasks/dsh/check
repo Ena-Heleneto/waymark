@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#MISE description="检查 DSH Web profile 声明的插件是否已安装"
+
+node --input-type=module <<'NODE'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const profile = join(process.env.DSH_HOME, 'profiles', 'web')
+const manifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8'))
+const missing = Object.keys(manifest.dependencies ?? {}).filter(
+  name => !existsSync(join(profile, 'node_modules', name, 'package.json'))
+)
+
+if (missing.length > 0) {
+  console.error(`DSH Web profile 缺少插件：${missing.join('、')}。请运行 mise run dsh:install。`)
+  process.exitCode = 1
+}
+NODE

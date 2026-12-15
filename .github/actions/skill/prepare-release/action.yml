@@ -1,0 +1,39 @@
+name: 技能发布定版
+description: 根据本次构建制品生成单条发布版本记录。
+
+outputs:
+  versionJson:
+    description: 本次发布的版本 JSON
+    value: ${{ steps.version.outputs.versionJson }}
+
+runs:
+  using: composite
+  steps:
+    - name: 下载构建制品
+      uses: actions/download-artifact@v4
+      with:
+        name: skills-build-dist
+        path: ${{ runner.temp }}/skills-build-dist
+
+    - name: 生成版本 JSON
+      id: version
+      shell: bash
+      working-directory: ${{ runner.temp }}/skills-build-dist/core
+      run: |
+        download_base="$(< download-base.txt)"
+        archive_bytes="$(wc -c < payload.gz)"
+        version_json="$(jq -ces \
+          --arg downloadBase "$download_base" \
+          --argjson bytes "$archive_bytes" '
+            if length == 1 and (.[0] | type == "object")
+              and (.[0].packageVersion | type == "string" and length > 0)
+              and (.[0].releaseTimestamp | type == "string" and test("\\A[0-9]{8}T[0-9]{9}Z\\z"))
+              and (.[0].sha256 | type == "string" and test("\\A[0-9a-f]{64}\\z"))
+            then .[0]
+            else error("构建版本文件无效或缺少归档 SHA-256") end
+            | .releaseTimestamp as $version
+            | if ($downloadBase | test("\\Ahttps://[A-Za-z0-9][A-Za-z0-9.-]*(?::[0-9]+)?(?:/[^[:space:][:cntrl:]?#\\\\]*)?\\z"))
+            then { $version, url: "\($downloadBase | sub("/+$"; ""))/release/\($version)/skills.tar.gz", $bytes, sha256 }
+            else error("需要有效的 HTTPS 下载根") end
+          ' VERSION.JSON)"
+        printf 'versionJson=%s\n' "$version_json" >> "$GITHUB_OUTPUT"

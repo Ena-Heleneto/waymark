@@ -1,0 +1,55 @@
+name: 技能发布构建
+description: 检出指定提交，安装工作区依赖并构建发布制品。
+
+inputs:
+  sourceRevision:
+    description: 待构建的提交
+    required: true
+  mode:
+    description: 本次 Vite 构建模式
+    required: true
+
+outputs:
+  sourceRevision:
+    description: 实际构建的提交
+    value: ${{ steps.checkout.outputs.commit }}
+
+runs:
+  using: composite
+  steps:
+    - name: 检出指定提交
+      id: checkout
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ inputs.sourceRevision }}
+        persist-credentials: false
+
+    - name: 准备 mise 工具链
+      uses: jdx/mise-action@v5
+      with:
+        cache: 'false'
+
+    - name: 安装工作区依赖
+      shell: bash
+      # 仓库不提交 pnpm-lock.yaml，CI 下须显式关闭 frozen 校验
+      run: pnpm install --no-frozen-lockfile --ignore-scripts
+
+    - name: 构建技能包依赖
+      shell: bash
+      run: pnpm --filter '@foundry/skills^...' run build
+
+    - name: 构建技能包
+      shell: bash
+      env:
+        SKILLS_BUILD_MODE: ${{ inputs.mode }}
+      run: |
+        : "${SKILLS_BUILD_MODE:?缺少 Vite 构建模式}"
+        pnpm --filter @foundry/skills run build --mode "$SKILLS_BUILD_MODE"
+
+    - name: 上传 dist
+      uses: actions/upload-artifact@v4
+      with:
+        name: skills-build-dist
+        path: packages/skills/dist/
+        if-no-files-found: error
+        include-hidden-files: true
