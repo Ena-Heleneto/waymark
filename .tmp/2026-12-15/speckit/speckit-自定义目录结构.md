@@ -1,7 +1,7 @@
 # Spec Kit 自定义目录结构草案
 
 > 原生内置目录见 [speckit-内置目录结构.md](./speckit-内置目录结构.md)。
-> 以下仅列出在 `specs/<feature-dir>/` 下新增的 **2 个根入口文件 + 2 个自定义子目录**。
+> 以下仅列出在 `specs/<feature-dir>/` 下新增的 **2 个根入口文件 + 5 个自定义子目录**。
 
 ## 目录结构
 
@@ -16,17 +16,32 @@ specs/<feature-dir>/
 │   ├── discussion.md          #   讨论与变更记录（追溯原文到最终决定的变化）
 │   └── specify-prompt.md      #   交付给 speckit-specify 的最终提示词
 │
-└── milestones/                # 里程碑（每个里程碑独立收拢自己的扩展产物）
-    └── M01-<slug>/
-        ├── README.md          #   里程碑目标、原始需求追溯、验收条件、验收记录与遗留问题
-        ├── flowchart.md       #   Plan 阶段：实现流程图与异常分支处理
-        └── tasks/             #   Tasks 阶段写备料提纲 → Implement 动手前补齐为议定结论（如 T001.md）
+├── shared/                    # 共享依赖（存放跨多个 User Story 共享的共同依赖，按需创建）
+│   └── ...                    #   共用业务规则、共享前提假设、跨故事共用数据/边界、公共前置依赖等
+│
+├── bugs/                      # Bug 记录（统一管理本特性开发与验收过程中发现的缺陷，按需创建）
+│   └── ...
+│
+├── deferred/                  # 遗留问题（统一管理本期暂不处理、留待后续跟进的遗留问题，按需创建）
+│   └── ...
+│
+└── spec/                      # spec.md 关联子目录（每条 User Story 对应一个同名子目录）
+    └── <User Story 标题>/     #   与 spec.md 中对应记录的标题一致（命名规则见 speckit-用户故事拓展.md）
+        ├── overview.md        #   入口总览：本条 User Story 详细规格、独立验收标准与验收结果（Bug/遗留外链到根级）
+        ├── materials/         #   本条 User Story 的物料（按需：原型、样例、参考资料等，供本故事各任务共用）
+        ├── flowcharts/        #   流程图目录（拆分为两个独立文件）
+        │   ├── business.md    #     业务流程图
+        │   └── technical.md   #     技术流程图
+        ├── plan.md            #   Plan 关联补充说明（按需，单文件即可）
+        └── tasks/             #   Tasks / Implement 关联目录（一个任务一个文件：备料提纲 → 议定结论）
 ```
 
 ## 说明
 
-- **`README.md`**：打开 Spec 的第一入口，大白话汇总当前状态，并提供各里程碑导航。
+- **`README.md`**：打开 Spec 的第一入口，大白话汇总当前状态，并提供各 User Story 导航。
 - **`meta.json`**：供未来 Spec 管理器读取的结构化元数据，字段在方案阶段细化。
 - **`materials/`**：集中保存原始需求、参考材料、讨论变更及 `speckit-specify` 提示词。
-- **`milestones/`**：按里程碑聚合流程图、任务备料/议定和验收记录；若存在跨里程碑的公共前置任务，可归入 `M00-foundation/`。
-- **备料与议定合用 `tasks/`**：Tasks 阶段先建任务提纲，Implement 阶段每个任务开工前在同一文件补齐具体步骤、改动文件清单与确认结论，避免目录分散。
+- **`shared/`**：集中存放跨多个 User Story 的共享共同依赖（如共用业务规则、前提假设、共用概念/数据、跨故事边界或公共前置依赖等），避免在主文件或各个 User Story 中重复抄写，同时保持 `spec/` 目录严格只放与 User Story 一一对应的子目录。
+- **`bugs/`**：统一管理本特性在实施与验收阶段发现的 Bug，不再分散放在各个 User Story 子目录中。
+- **`deferred/`**：统一管理本特性产生的遗留问题（本期不做或留待后续处理的问题），与 `bugs/` 一样收拢到根级统一管理，不再放在各个 User Story 子目录中。
+- **`spec/`**：作为主文件 `spec.md` 的关联子目录，按 User Story 一一对应建子目录，用于收拢该 User Story 的详细规格、与 `plan` / `tasks` 关联的文件（如流程图、任务备料/议定）及其他辅助文件（不含 Bug 与遗留问题）；目录名与 `spec.md` 中对应记录的标题保持一致。

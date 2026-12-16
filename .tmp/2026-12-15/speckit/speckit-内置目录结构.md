@@ -29,7 +29,7 @@ specs/
 - 格式：`<prefix>-<short-name>`
 - `<prefix>` 取决于 `.specify/init-options.json` 中的 `feature_numbering`：
   - `sequential`（默认）：3 位及以上递增数字前缀，如 `001-user-auth`。脚本扫描 `specs/` 下匹配 `^[0-9]{3,}-`（且排除时间戳格式 `^[0-9]{8}-[0-9]{6}-`）的目录取最大值加 1。
-  - `timestamp`：时间戳前缀 `YYYYMMDD-HHMMSS`，如 `20260319-143022-user-auth`。
+  - `timestamp`：时间戳前缀 `YYYYMMDD-HHMMSS`，如 `20260319-143022-user-**auth**`。
 - `<short-name>`：2-4 个词的短名称，全名按 UTF-8 字节长度截断在 244 字节以内。
 - 目录名与 Git 分支名相互独立，互不强制绑定。
 
@@ -43,16 +43,16 @@ specs/
 
 ## 三、内置文件与子目录职责清单
 
-| 路径（相对 `FEATURE_DIR`） | 脚本变量 / 标识 | 必填性 | 写入阶段 | 读取阶段 | 说明 |
-| --- | --- | --- | --- | --- | --- |
-| `spec.md` | `FEATURE_SPEC` | 必填 | `/speckit-specify` 创建，`/speckit-clarify` 增量更新 | `plan`、`tasks`、`checklist`、`analyze`、`converge` | 需求规格单一事实来源，使用 `spec-template` 初始化 |
-| `plan.md` | `IMPL_PLAN` | Plan 起必填 | `/speckit-plan`（`setup-plan.sh` 初始化） | `tasks`、`checklist`、`analyze`、`implement`、`converge` | 技术上下文、宪章检查、项目结构与方案设计 |
-| `research.md` | `RESEARCH` | 可选 | `/speckit-plan` Phase 0 | `tasks`、`implement` | 调研结论（Decision / Rationale / Alternatives） |
-| `data-model.md` | `DATA_MODEL` | 可选 | `/speckit-plan` Phase 1 | `tasks`、`implement` | 实体、字段约束、关系与状态流转 |
-| `quickstart.md` | `QUICKSTART` | 可选 | `/speckit-plan` Phase 1 | `tasks`、`implement` | 端到端可运行验证指南（不含完整实现代码） |
-| `tasks.md` | `TASKS` | Tasks 起必填 | `/speckit-tasks` 创建，`/speckit-converge` 追加，`/speckit-implement` 勾选 `[X]` | `checklist`、`analyze`、`implement`、`converge` | 按阶段与用户故事组织的任务清单 |
-| `checklists/` | 无独立变量（命令直接拼接） | 按需创建 | `/speckit-specify` 生成 `requirements.md`；`/speckit-clarify` 重验更新；`/speckit-checklist` 生成/追加 `<domain>.md` | `/speckit-implement`（只读门禁） | 需求质量检查表；`implement` 会扫描该目录下**所有文件**的 `- [ ]` 复选框，有未勾选项会暂停并询问确认 |
-| `contracts/` | `CONTRACTS_DIR` | 可选 | `/speckit-plan` Phase 1 | `tasks`、`implement` | 对外接口契约（API、CLI Schema、UI 契约等）；仅在目录存在且非空时计入 `AVAILABLE_DOCS` |
+| 路径（相对 `FEATURE_DIR`） | 脚本变量 / 标识            | 必填性       | 写入阶段                                                                                                             | 读取阶段                                                 | 说明                                                                                                |
+| -------------------------- | -------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `spec.md`                  | `FEATURE_SPEC`             | 必填         | `/speckit-specify` 创建，`/speckit-clarify` 增量更新                                                                 | `plan`、`tasks`、`checklist`、`analyze`、`converge`      | 需求规格单一事实来源，使用 `spec-template` 初始化                                                   |
+| `plan.md`                  | `IMPL_PLAN`                | Plan 起必填  | `/speckit-plan`（`setup-plan.sh` 初始化）                                                                            | `tasks`、`checklist`、`analyze`、`implement`、`converge` | 技术上下文、宪章检查、项目结构与方案设计                                                            |
+| `research.md`              | `RESEARCH`                 | 可选         | `/speckit-plan` Phase 0                                                                                              | `tasks`、`implement`                                     | 调研结论（Decision / Rationale / Alternatives）                                                     |
+| `data-model.md`            | `DATA_MODEL`               | 可选         | `/speckit-plan` Phase 1                                                                                              | `tasks`、`implement`                                     | 实体、字段约束、关系与状态流转                                                                      |
+| `quickstart.md`            | `QUICKSTART`               | 可选         | `/speckit-plan` Phase 1                                                                                              | `tasks`、`implement`                                     | 端到端可运行验证指南（不含完整实现代码）                                                            |
+| `tasks.md`                 | `TASKS`                    | Tasks 起必填 | `/speckit-tasks` 创建，`/speckit-converge` 追加，`/speckit-implement` 勾选 `[X]`                                     | `checklist`、`analyze`、`implement`、`converge`          | 按阶段与用户故事组织的任务清单                                                                      |
+| `checklists/`              | 无独立变量（命令直接拼接） | 按需创建     | `/speckit-specify` 生成 `requirements.md`；`/speckit-clarify` 重验更新；`/speckit-checklist` 生成/追加 `<domain>.md` | `/speckit-implement`（只读门禁）                         | 需求质量检查表；`implement` 会扫描该目录下**所有文件**的 `- [ ]` 复选框，有未勾选项会暂停并询问确认 |
+| `contracts/`               | `CONTRACTS_DIR`            | 可选         | `/speckit-plan` Phase 1                                                                                              | `tasks`、`implement`                                     | 对外接口契约（API、CLI Schema、UI 契约等）；仅在目录存在且非空时计入 `AVAILABLE_DOCS`               |
 
 ## 四、在宪章中扩展目录的约束边界
 
