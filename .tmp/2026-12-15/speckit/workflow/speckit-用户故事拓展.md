@@ -16,8 +16,22 @@
 
 - 不直接修改 Spec Kit 官方内置模板和内置 Skill，避免升级或重装时被覆盖或冲突。
 - 只调整 `spec.md` 内部的内容结构，不改动核心产物路径和文件名。
-- 通过 Spec Kit 官方预留的模板覆盖或扩展机制直接定制 `spec-template.md`（单项目使用模板覆盖目录；多项目通过 Extension 或 Preset 分发），而不是保留原模板再靠提示词临时让 AI 改写结构。
+- 通过 Spec Kit 官方预留的模板覆盖或扩展机制（`.specify/templates/overrides/`、Preset 或 Extension）定制 `spec-template.md`，而不是保留原模板再靠提示词临时让 AI 改写结构。
 - 规格质量自检表（`checklists/requirements.md`）保持 Spec Kit 原生结构与自检流程不变，不做改动。
+
+### 模板安装与子文件生成机制
+
+- **宪章与单环节分工**：项目宪章只声明整个 Spec 流程的通用规则（ESLint 检查与格式化、子代理并行、固定目录结构与跨阶段通用命名限制），不写入 `speckit-specify` 等单个环节的具体写作模板和操作步骤。
+- **构建与安装机制（防覆盖、防 Git 忽略）**：
+  - 模板源文件与脚本模板维护在 `packages/skills/src/workflow` 集合中随仓库受 Git 管理，不依赖提交 `.specify/`（`.specify/` 保持本地安装产物定位）。
+  - 目标形态：在 `workflow` 集合中通过**子插件 + 脚本模板**在构建时生成附属执行脚本并挂载到安装引擎中；目标项目安装 Skill 时，通过该套机制分别完成 **挂载/覆写 template** 与 **注册 Spec Kit 生命周期钩子**（两者合并在同一个脚本中还是拆分为多个脚本，留到实施阶段根据实际情况决定）。
+  - 按需安装 Spec Kit：若目标项目未安装 Spec Kit，通过参数控制是否一并安装；若参数要求不安装，则跳过该附属脚本的执行。
+  - **本期边界**：本期需求中先使用临时脚本逻辑替代并验证闭环，不把 `packages/skills` 构建优化纳入本期（由后续独立 Spec 专门负责优化 Skill 包构建）。
+- **运行期配合机制（按生命周期拆分为独立 Skill，搭配官方 `speckit-specify` 协同使用）**：
+  - 不修改、不替代官方内置 `speckit-specify` Skill，也不让多个生命周期共用同一个 Skill，而是为前后两个生命周期事件各建一个单一职责的流程 Skill：
+    1. **`before_specify` 强制钩子（`optional: false`，独立 Skill：用户故事写作拓展）**：在 `speckit-specify` 写文件前预加载本阶段写作规则与 `overview.md` 模板，明确主/子文件职责边界及合并自检要求。
+    2. **官方 `speckit-specify` 一步生成 + 原生自检**：读取已挂载的轻量 `spec-template.md`，遵循宪章目录限制与已加载的写作规则，一步写出轻量主文件 `spec.md`，同步生成各条故事的 `spec/<US标题>/overview.md` 与跨故事 `shared/`，并在执行原生 `checklists/requirements.md` 自检时合并核验主文件与子文件。
+    3. **`after_specify` 强制钩子（`optional: false`，独立 Skill：Spec 建档与收尾）**：自检通过后触发，负责将原始材料重命名并移入 `sources/`、初始化/更新 `README.md` 与 `meta.json`、对照宪章目录规范核查主/子文件结构是否完整（偶发遗漏时补齐），并对全部产物执行 ESLint 检查和格式化。
 
 ### 主文件与关联子目录布局
 
@@ -27,7 +41,7 @@ specs/<feature-dir>/
 └── spec/                                # spec.md 关联子目录
     └── <User Story 标题>/               # 每条 User Story 对应一个同名子目录
         ├── overview.md                  #   入口总览：详细规格、独立验收标准与验收结果（Bug/遗留外链到根级）
-        ├── materials/                   #   本条 User Story 的物料（按需：原型、样例、参考资料等，供本故事下各任务共用）
+        ├── artifacts/                   #   本条 User Story 在实施过程中产生的各类产物（按需）
         ├── flowcharts/                  #   流程图目录（拆分为业务流程图与技术流程图两个独立文件）
         │   ├── business.md              #     业务流程图
         │   └── technical.md             #     技术流程图
@@ -36,8 +50,8 @@ specs/<feature-dir>/
 ```
 
 - **命名一致**：`spec/` 下每个子目录的命名，与 `spec.md` 主文件中对应 User Story 记录的标题逐字完全一致。
-- **独立目录组织**：每条 User Story 除入口总览 `overview.md` 外，还会关联本故事物料（`materials/`）、流程图（`flowcharts/`）、方案补充（`plan.md`）与任务备料/议定（`tasks/`，一个任务一个文件），因此以独立子目录组织，而不是单个文件。
-- **不含 Bug 与遗留问题**：本条 User Story 在开发与验收中产生的 Bug 与遗留问题不在子目录内单独建文件，统一归入根级 `bugs/` 与 `deferred/` 目录（见 [speckit-自定义目录结构.md](./speckit-自定义目录结构.md)），在 `overview.md` 中按需链接引用。
+- **独立目录组织**：每条 User Story 除入口总览 `overview.md` 外，还会关联实施产物（`artifacts/`）、流程图（`flowcharts/`）、方案补充（`plan.md`）与任务备料/议定（`tasks/`，一个任务一个文件），因此以独立子目录组织，而不是单个文件。
+- **不含 Bug 与遗留问题**：本条 User Story 在开发与验收中产生的 Bug 与遗留问题不在子目录内单独建文件，统一归入根级 `bugs/` 与 `deferred/` 目录（见 [speckit-自定义目录结构.md](../constitution/speckit-自定义目录结构.md)），在 `overview.md` 中按需链接引用。
 
 ### User Story 标题与目录命名规则
 
@@ -65,7 +79,7 @@ specs/<feature-dir>/
    - **用户旅程**：用简明大白话概括谁在什么场景下做了什么、得到什么结果。
    - **子文档链接**：指向 `spec/<标题>/overview.md` 的链接。
 
-> 跨多个 User Story 的共享共同依赖（共用业务规则、前提假设、跨故事边界等）不堆在主文件中，统一放到 `shared/` 目录（见 [speckit-自定义目录结构.md](./speckit-自定义目录结构.md)），主文件在顶部信息卡按需链接引用。
+> 跨多个 User Story 的共享共同依赖（共用业务规则、前提假设、跨故事边界等）不堆在主文件中，统一放到 `shared/` 目录（见 [speckit-自定义目录结构.md](../constitution/speckit-自定义目录结构.md)），主文件在顶部信息卡按需链接引用。
 
 #### 模板（`spec.md`）
 
@@ -73,7 +87,7 @@ specs/<feature-dir>/
 # 特性规格：[特性名称]
 
 > - **创建时间**：YYYY-MM-DD ｜ **当前状态**：草稿（草稿 / 待澄清 / 已确认 / 进行中 / 待验收 / 已完成）
-> - **原始资料**：[原始需求](./materials/<原始需求>.md) · [讨论记录](./materials/discussion.md) · [Specify 提示词](./materials/specify-prompt.md)
+> - **原始资料**：[原始需求](./sources/<原始需求>.md) · [讨论记录](./sources/discussion.md) · [Specify 提示词](./sources/specify-prompt.md)
 > - **共享依赖**：[共享依赖目录](./shared/)（无跨故事共享依赖时可省略）
 
 ## 背景与整体目标
@@ -111,7 +125,7 @@ specs/<feature-dir>/
 # 特性规格：订单列表批量操作与导出
 
 > - **创建时间**：2026-12-17 ｜ **当前状态**：进行中
-> - **原始资料**：[原始需求](./materials/原始需求.md) · [讨论记录](./materials/discussion.md) · [Specify 提示词](./materials/specify-prompt.md)
+> - **原始资料**：[原始需求](./sources/原始需求.md) · [讨论记录](./sources/discussion.md) · [Specify 提示词](./sources/specify-prompt.md)
 > - **共享依赖**：[订单筛选口径与权限规则](./shared/订单筛选与权限规则.md)
 
 ## 背景与整体目标
@@ -159,10 +173,10 @@ specs/<feature-dir>/
    - **验收场景**（`Acceptance Scenarios`）：按具体使用场景列出编号验收条件（对应 `Given / When / Then`：前置条件、操作动作、预期结果）。
    - **边界条件与异常场景**（`Edge Cases`）：列出本故事相关的边界情况与错误处理场景。
 2. **功能与数据要求**（对应原 `Requirements`，必填）：
-   - **功能需求**（`Functional Requirements`）：带稳定编号（如 `FR-001`）的可测试、无歧义功能要求；尚未明确且影响范围或体验的关键点可暂标 `[NEEDS CLARIFICATION: 具体问题]`。
+   - **功能需求**（`Functional Requirements`）：沿用 Spec Kit 默认编号格式（每条故事独立从 `FR-001` 顺序编号，跨故事引用时附带故事编号，如 `US01 的 FR-001`），写出可测试、无歧义的功能要求；尚未明确且影响范围或体验的关键点可暂标 `[NEEDS CLARIFICATION: 具体问题]`。
    - **关键实体**（`Key Entities`，涉及数据时保留）：核心业务实体、关键属性及实体间关系（不含技术实现细节）。
 3. **成功标准**（对应原 `Success Criteria`，必填）：
-   - **可量化结果**（`Measurable Outcomes`）：带稳定编号（如 `SC-001`）、可量化、技术无关、面向用户或业务的可验证指标（如耗时、吞吐、完成率、满意度等）。
+   - **可量化结果**（`Measurable Outcomes`）：沿用 Spec Kit 默认编号格式（每条故事独立从 `SC-001` 顺序编号），写出可量化、技术无关、面向用户或业务的可验证指标（如耗时、吞吐、完成率、满意度等）。
 4. **前提假设与外部依赖**（对应原 `Assumptions`）：
    - 仅记录针对本条故事的合理默认假设、局部边界与外部依赖（整体“做什么/不做”由主文件承接，跨故事共享依赖放根级 `shared/`，此处不重复）。
 
@@ -172,10 +186,10 @@ specs/<feature-dir>/
 
 在原生内容基线之上，`overview.md` 新增以下 4 块拓展内容（元数据、标记与外链收拢到顶部信息卡，叙述与明细写在正文，随阶段按需补齐）：
 
-1. **原始需求追溯**（正文）：精准标明本条 User Story 对应根级 `materials/` 中原始需求或讨论记录的具体条目、章节或出处，说明“为什么拆出这条故事”（不重复罗列整份资料总入口）。
+1. **原始需求追溯**（正文）：精准标明本条 User Story 对应根级 `sources/` 中原始需求或讨论记录的具体条目、章节或出处，说明“为什么拆出这条故事”（不重复罗列整份资料总入口）。
 2. **本故事文档与产物导航**（顶部信息卡）：集中提供可直接点击的关联入口：
    - 上级与共享：返回主规格 `../../spec.md`、关联的跨故事共享依赖 `../../shared/...`（按需）。
-   - 本故事目录：随阶段按需补齐 `./materials/`、`./flowcharts/business.md`、`./flowcharts/technical.md`、`./plan.md`、`./tasks/`。
+   - 本故事目录：随阶段按需补齐 `./artifacts/`、`./flowcharts/business.md`、`./flowcharts/technical.md`、`./plan.md`、`./tasks/`。
 3. **独立验收记录**（顶部标记 + 正文明细）：整体验收状态标记置于顶部信息卡（`未开始` / `验收中` / `已通过` / `存在阻塞`）；正文表格记录每条验收场景与独立测试的验证状态及验证说明，方便一眼看清哪些已验证、哪些未验证。
 4. **关联 Bug 与遗留问题外链**（顶部信息卡）：按需列出指向根级 `../../bugs/` 与 `../../deferred/` 相关条目的链接（无则省略）。
 
@@ -186,13 +200,13 @@ specs/<feature-dir>/
 
 > - **优先级**：`P1`（P1 / P2 / P3） ｜ **验收状态**：未开始（未开始 / 验收中 / 已通过 / 存在阻塞）
 > - **上级与共享**：[主规格 spec.md](../../spec.md) · [共享依赖](../../shared/<共享依赖>.md)（按需）
-> - **本故事目录**：[故事物料](./materials/) · [业务流程图](./flowcharts/business.md) · [技术流程图](./flowcharts/technical.md) · [方案补充](./plan.md) · [任务目录](./tasks/)（随阶段按需补齐）
+> - **本故事目录**：[实施产物](./artifacts/) · [业务流程图](./flowcharts/business.md) · [技术流程图](./flowcharts/technical.md) · [方案补充](./plan.md) · [任务目录](./tasks/)（随阶段按需补齐）
 > - **关联 Bug**：[BUG-xxx 简述](../../bugs/<BUG 条目>.md)（无则省略）
 > - **关联遗留**：[DEF-xxx 简述](../../deferred/<遗留条目>.md)（无则省略）
 
 ## 原始需求追溯
 
-- **需求出处**：[原始需求](../../materials/<原始需求>.md) 第 X 节 / [讨论记录](../../materials/discussion.md) 第 X 条
+- **需求出处**：[原始需求](../../sources/<原始需求>.md) 第 X 节 / [讨论记录](../../sources/discussion.md) 第 X 条
 - **拆出原因**：[用一两句大白话说明这条故事回应原始需求里的哪条诉求、为何作为独立交付单元]
 
 ## 用户场景与测试
@@ -257,13 +271,13 @@ specs/<feature-dir>/
 
 > - **优先级**：`P1` ｜ **验收状态**：验收中
 > - **上级与共享**：[主规格 spec.md](../../spec.md) · [订单筛选口径与权限规则](../../shared/订单筛选与权限规则.md)
-> - **本故事目录**：[故事物料](./materials/) · [业务流程图](./flowcharts/business.md) · [技术流程图](./flowcharts/technical.md) · [任务目录](./tasks/)
+> - **本故事目录**：[实施产物](./artifacts/) · [业务流程图](./flowcharts/business.md) · [技术流程图](./flowcharts/technical.md) · [任务目录](./tasks/)
 > - **关联 Bug**：[BUG-001 导出表格中长订单号显示为科学计数法](../../bugs/BUG-001-导出订单号科学计数法.md)
 > - **关联遗留**：[DEF-001 支持自定义导出列顺序与字段勾选](../../deferred/DEF-001-自定义导出字段.md)
 
 ## 原始需求追溯
 
-- **需求出处**：[原始需求](../../materials/原始需求.md)「二、订单对账痛点」第 1 条；[讨论记录](../../materials/discussion.md)「2026-12-16 确认跨页导出规则」
+- **需求出处**：[原始需求](../../sources/原始需求.md)「二、订单对账痛点」第 1 条；[讨论记录](../../sources/discussion.md)「2026-12-16 确认跨页导出规则」
 - **拆出原因**：对账导出是运营最高频诉求，不依赖批量改状态即可独立闭环交付与验收。
 
 ## 用户场景与测试
@@ -330,5 +344,4 @@ specs/<feature-dir>/
 
 ### 待下一步确定
 
-- 明确 `FR`、`SC` 等编号拆分到各条 User Story 后的编号规则（按故事前缀隔离还是独立从 `FR-001` 编号）。
-- 顶部信息卡中引用根级 `bugs/`、`deferred/` 的最终链接路径格式（待两目录组织形式定稿后对齐）。
+- 顶部信息卡中引用根级 `bugs/`、`deferred/` 的最终链接路径格式（待专门讨论两目录内部组织形式并定稿后对齐）。

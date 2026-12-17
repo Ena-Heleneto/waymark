@@ -10,7 +10,7 @@ specs/<feature-dir>/
 ├── README.md                  # 人类总览（交付目标、进度、待办、遗留问题、下一步待决策项）
 ├── meta.json                  # 未来 Spec 管理器元数据（具体字段待细化）
 │
-├── materials/                 # 原始材料（specify 阶段统一重命名并移入）
+├── sources/                   # 原始材料（specify 阶段统一重命名并移入）
 │   ├── <原始需求>.md          #   原始需求原文（只读存档，不被整理稿覆盖）
 │   ├── <参考资料>.md          #   调研记录、设计参考等其他原始资料
 │   ├── discussion.md          #   讨论与变更记录（追溯原文到最终决定的变化）
@@ -26,9 +26,9 @@ specs/<feature-dir>/
 │   └── ...
 │
 └── spec/                      # spec.md 关联子目录（每条 User Story 对应一个同名子目录）
-    └── <User Story 标题>/     #   与 spec.md 中对应记录的标题一致（命名规则见 speckit-用户故事拓展.md）
+    └── <User Story 标题>/     #   与 spec.md 中对应记录的标题一致（命名规则见 ../workflow/speckit-用户故事拓展.md）
         ├── overview.md        #   入口总览：本条 User Story 详细规格、独立验收标准与验收结果（Bug/遗留外链到根级）
-        ├── materials/         #   本条 User Story 的物料（按需：原型、样例、参考资料等，供本故事各任务共用）
+        ├── artifacts/         #   实施产物（按需：本条 User Story 在实施过程中产生的各类产物）
         ├── flowcharts/        #   流程图目录（拆分为两个独立文件）
         │   ├── business.md    #     业务流程图
         │   └── technical.md   #     技术流程图
@@ -40,8 +40,8 @@ specs/<feature-dir>/
 
 - **`README.md`**：打开 Spec 的第一入口，大白话汇总当前状态，并提供各 User Story 导航。
 - **`meta.json`**：供未来 Spec 管理器读取的结构化元数据，字段在方案阶段细化。
-- **`materials/`**：集中保存原始需求、参考材料、讨论变更及 `speckit-specify` 提示词。
+- **`sources/`**：集中保存原始需求、参考材料、讨论变更及 `speckit-specify` 提示词。
 - **`shared/`**：集中存放跨多个 User Story 的共享共同依赖（如共用业务规则、前提假设、共用概念/数据、跨故事边界或公共前置依赖等），避免在主文件或各个 User Story 中重复抄写，同时保持 `spec/` 目录严格只放与 User Story 一一对应的子目录。
 - **`bugs/`**：统一管理本特性在实施与验收阶段发现的 Bug，不再分散放在各个 User Story 子目录中。
 - **`deferred/`**：统一管理本特性产生的遗留问题（本期不做或留待后续处理的问题），与 `bugs/` 一样收拢到根级统一管理，不再放在各个 User Story 子目录中。
-- **`spec/`**：作为主文件 `spec.md` 的关联子目录，按 User Story 一一对应建子目录，用于收拢该 User Story 的详细规格、与 `plan` / `tasks` 关联的文件（如流程图、任务备料/议定）及其他辅助文件（不含 Bug 与遗留问题）；目录名与 `spec.md` 中对应记录的标题保持一致。
+- **`spec/`**：作为主文件 `spec.md` 的关联子目录，按 User Story 一一对应建子目录，用于收拢该 User Story 的详细规格、实施产物（`artifacts/`）、与 `plan` / `tasks` 关联的文件（如流程图、任务备料/议定）及其他辅助文件（不含 Bug 与遗留问题）；目录名与 `spec.md` 中对应记录的标题保持一致。
