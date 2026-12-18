@@ -1,0 +1,9 @@
+--- a/apps/europe/nuxt.config.ts
++++ b/apps/europe/nuxt.config.ts
+@@ -6,3 +5,0 @@
+-/**
+- * 配置欧洲站应用和 Nitro 服务端运行环境。
+- */
+@@ -85 +82 @@
+-      dirs: ['server/services/**'],
++      dirs: ['server/services/**', 'server/handler/**', 'server/errors/**'],

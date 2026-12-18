@@ -5,5 +5,5 @@
     "erasableSyntaxOnly": true
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "dist", "src/**/tests/*/workspace/**"]
+  "exclude": ["node_modules", "dist", "src/workflow_old/**", "src/**/tests/*/workspace/**"]
 }

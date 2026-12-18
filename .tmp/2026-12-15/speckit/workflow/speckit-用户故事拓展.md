@@ -29,9 +29,9 @@
   - **本期边界**：本期需求中先使用临时脚本逻辑替代并验证闭环，不把 `packages/skills` 构建优化纳入本期（由后续独立 Spec 专门负责优化 Skill 包构建）。
 - **运行期配合机制（按生命周期拆分为独立 Skill，搭配官方 `speckit-specify` 协同使用）**：
   - 不修改、不替代官方内置 `speckit-specify` Skill，也不让多个生命周期共用同一个 Skill，而是为前后两个生命周期事件各建一个单一职责的流程 Skill：
-    1. **`before_specify` 强制钩子（`optional: false`，独立 Skill：用户故事写作拓展）**：在 `speckit-specify` 写文件前预加载本阶段写作规则与 `overview.md` 模板，明确主/子文件职责边界及合并自检要求。
-    2. **官方 `speckit-specify` 一步生成 + 原生自检**：读取已挂载的轻量 `spec-template.md`，遵循宪章目录限制与已加载的写作规则，一步写出轻量主文件 `spec.md`，同步生成各条故事的 `spec/<US标题>/overview.md` 与跨故事 `shared/`，并在执行原生 `checklists/requirements.md` 自检时合并核验主文件与子文件。
-    3. **`after_specify` 强制钩子（`optional: false`，独立 Skill：Spec 建档与收尾）**：自检通过后触发，负责将原始材料重命名并移入 `sources/`、初始化/更新 `README.md` 与 `meta.json`、对照宪章目录规范核查主/子文件结构是否完整（偶发遗漏时补齐），并对全部产物执行 ESLint 检查和格式化。
+    1. **`before_specify` 强制钩子（`optional: false`，独立 Skill：用户故事写作拓展）**：在 `speckit-specify` 写文件前预加载本阶段写作规则、`overview.md` 模板及初版业务流程图（`flowcharts/business.md`）生成要求，明确主/子文件职责边界及合并自检要求。
+    2. **官方 `speckit-specify` 一步生成 + 原生自检**：读取已挂载的轻量 `spec-template.md`，遵循宪章目录限制与已加载的写作规则，一步写出轻量主文件 `spec.md`，同步生成各条故事的 `spec/<US标题>/overview.md`、初版业务流程图 `spec/<US标题>/flowcharts/business.md` 与跨故事 `shared/`，并在执行原生 `checklists/requirements.md` 自检时合并核验主文件与子文件。
+    3. **`after_specify` 强制钩子（`optional: false`，独立 Skill：Spec 建档与收尾）**：自检通过后触发，负责将原始材料重命名并移入 `sources/`、初始化/更新 `README.md` 与 `meta.json`、对照宪章目录规范核查主/子文件及初版业务流程图是否完整（偶发遗漏时补齐），并对全部产物执行 ESLint 检查和格式化。
 
 ### 主文件与关联子目录布局
 
@@ -43,9 +43,9 @@ specs/<feature-dir>/
         ├── overview.md                  #   入口总览：详细规格、独立验收标准与验收结果（Bug/遗留外链到根级）
         ├── artifacts/                   #   本条 User Story 在实施过程中产生的各类产物（按需）
         ├── flowcharts/                  #   流程图目录（拆分为业务流程图与技术流程图两个独立文件）
-        │   ├── business.md              #     业务流程图
-        │   └── technical.md             #     技术流程图
-        ├── plan.md                      #   Plan 关联补充说明（按需，单文件即可，无需建目录）
+        │   ├── business.md              #     业务流程图（Specify 阶段生成初版，后续阶段按需更新）
+        │   └── technical.md             #     技术流程图（Plan 阶段生成初版，后续阶段按需更新）
+        ├── plan.md                      #   本故事方案文件（Plan 阶段生成：涉及源码目录，按需补充取舍与兜底）
         └── tasks/                       #   Tasks / Implement 关联目录（一个任务一个文件：备料提纲 → 议定结论）
 ```
 
@@ -87,7 +87,7 @@ specs/<feature-dir>/
 # 特性规格：[特性名称]
 
 > - **创建时间**：YYYY-MM-DD ｜ **当前状态**：草稿（草稿 / 待澄清 / 已确认 / 进行中 / 待验收 / 已完成）
-> - **原始资料**：[原始需求](./sources/<原始需求>.md) · [讨论记录](./sources/discussion.md) · [Specify 提示词](./sources/specify-prompt.md)
+> - **原始资料**：[原始需求](./sources/requirements/<原始需求>.md) · [讨论记录](./sources/requirements/discussion.md) · [Specify 提示词](./sources/requirements/specify-prompt.md)
 > - **共享依赖**：[共享依赖目录](./shared/)（无跨故事共享依赖时可省略）
 
 ## 背景与整体目标
@@ -125,7 +125,7 @@ specs/<feature-dir>/
 # 特性规格：订单列表批量操作与导出
 
 > - **创建时间**：2026-12-17 ｜ **当前状态**：进行中
-> - **原始资料**：[原始需求](./sources/原始需求.md) · [讨论记录](./sources/discussion.md) · [Specify 提示词](./sources/specify-prompt.md)
+> - **原始资料**：[原始需求](./sources/requirements/原始需求.md) · [讨论记录](./sources/requirements/discussion.md) · [Specify 提示词](./sources/requirements/specify-prompt.md)
 > - **共享依赖**：[订单筛选口径与权限规则](./shared/订单筛选与权限规则.md)
 
 ## 背景与整体目标
@@ -189,7 +189,7 @@ specs/<feature-dir>/
 1. **原始需求追溯**（正文）：精准标明本条 User Story 对应根级 `sources/` 中原始需求或讨论记录的具体条目、章节或出处，说明“为什么拆出这条故事”（不重复罗列整份资料总入口）。
 2. **本故事文档与产物导航**（顶部信息卡）：集中提供可直接点击的关联入口：
    - 上级与共享：返回主规格 `../../spec.md`、关联的跨故事共享依赖 `../../shared/...`（按需）。
-   - 本故事目录：随阶段按需补齐 `./artifacts/`、`./flowcharts/business.md`、`./flowcharts/technical.md`、`./plan.md`、`./tasks/`。
+   - 本故事目录：`./flowcharts/business.md` 在 Specify 阶段随初版生成即可直链；其余目录/文件（`./artifacts/`、`./flowcharts/technical.md`、`./plan.md`、`./tasks/`）随后续阶段按需补齐。
 3. **独立验收记录**（顶部标记 + 正文明细）：整体验收状态标记置于顶部信息卡（`未开始` / `验收中` / `已通过` / `存在阻塞`）；正文表格记录每条验收场景与独立测试的验证状态及验证说明，方便一眼看清哪些已验证、哪些未验证。
 4. **关联 Bug 与遗留问题外链**（顶部信息卡）：按需列出指向根级 `../../bugs/` 与 `../../deferred/` 相关条目的链接（无则省略）。
 
@@ -200,13 +200,13 @@ specs/<feature-dir>/
 
 > - **优先级**：`P1`（P1 / P2 / P3） ｜ **验收状态**：未开始（未开始 / 验收中 / 已通过 / 存在阻塞）
 > - **上级与共享**：[主规格 spec.md](../../spec.md) · [共享依赖](../../shared/<共享依赖>.md)（按需）
-> - **本故事目录**：[实施产物](./artifacts/) · [业务流程图](./flowcharts/business.md) · [技术流程图](./flowcharts/technical.md) · [方案补充](./plan.md) · [任务目录](./tasks/)（随阶段按需补齐）
+> - **本故事目录**：[业务流程图](./flowcharts/business.md) · [技术流程图](./flowcharts/technical.md) · [方案补充](./plan.md) · [任务目录](./tasks/) · [实施产物](./artifacts/)（`business.md` 于 Specify 生成初版，其余随阶段按需补齐）
 > - **关联 Bug**：[BUG-xxx 简述](../../bugs/<BUG 条目>.md)（无则省略）
 > - **关联遗留**：[DEF-xxx 简述](../../deferred/<遗留条目>.md)（无则省略）
 
 ## 原始需求追溯
 
-- **需求出处**：[原始需求](../../sources/<原始需求>.md) 第 X 节 / [讨论记录](../../sources/discussion.md) 第 X 条
+- **需求出处**：[原始需求](../../sources/requirements/<原始需求>.md) 第 X 节 / [讨论记录](../../sources/requirements/discussion.md) 第 X 条
 - **拆出原因**：[用一两句大白话说明这条故事回应原始需求里的哪条诉求、为何作为独立交付单元]
 
 ## 用户场景与测试
@@ -271,13 +271,13 @@ specs/<feature-dir>/
 
 > - **优先级**：`P1` ｜ **验收状态**：验收中
 > - **上级与共享**：[主规格 spec.md](../../spec.md) · [订单筛选口径与权限规则](../../shared/订单筛选与权限规则.md)
-> - **本故事目录**：[实施产物](./artifacts/) · [业务流程图](./flowcharts/business.md) · [技术流程图](./flowcharts/technical.md) · [任务目录](./tasks/)
+> - **本故事目录**：[业务流程图](./flowcharts/business.md) · [技术流程图](./flowcharts/technical.md) · [任务目录](./tasks/) · [实施产物](./artifacts/)
 > - **关联 Bug**：[BUG-001 导出表格中长订单号显示为科学计数法](../../bugs/BUG-001-导出订单号科学计数法.md)
 > - **关联遗留**：[DEF-001 支持自定义导出列顺序与字段勾选](../../deferred/DEF-001-自定义导出字段.md)
 
 ## 原始需求追溯
 
-- **需求出处**：[原始需求](../../sources/原始需求.md)「二、订单对账痛点」第 1 条；[讨论记录](../../sources/discussion.md)「2026-12-16 确认跨页导出规则」
+- **需求出处**：[原始需求](../../sources/requirements/原始需求.md)「二、订单对账痛点」第 1 条；[讨论记录](../../sources/requirements/discussion.md)「2026-12-16 确认跨页导出规则」
 - **拆出原因**：对账导出是运营最高频诉求，不依赖批量改状态即可独立闭环交付与验收。
 
 ## 用户场景与测试
